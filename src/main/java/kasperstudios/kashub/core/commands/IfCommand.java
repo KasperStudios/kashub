@@ -26,7 +26,10 @@ public class IfCommand implements Command {
 
     @Override
     public String getRegex() {
-        return "^(?:\\}\\s*)?(?:else\\s+)?if\\s*\\((.+)\\)\\s*\\{\\s*$";
+        // Parentheses are optional: `if x > 0 { ... }` is valid KhScript too.
+        // Requiring them silently skipped the whole block (no match, no error).
+        // The negative lookahead keeps identifiers like `iffy` from matching.
+        return "^(?:\\}\\s*)?(?:else\\s+)?if(?![A-Za-z0-9_])\\s*(?:\\((.+)\\)|(.+?))\\s*\\{\\s*$";
     }
 
     @Override
@@ -52,7 +55,9 @@ public class IfCommand implements Command {
                 return;
             }
 
-            String condition = m.group(1);
+            String condition = m.group(1) != null ? m.group(1) : m.group(2);
+            if (condition == null || condition.isBlank())
+                throw new IllegalArgumentException("if: missing condition");
             boolean result = Parser.evaluate(condition, ctx).asBoolean();
             ctx.lastIfConditionResult = result;
 

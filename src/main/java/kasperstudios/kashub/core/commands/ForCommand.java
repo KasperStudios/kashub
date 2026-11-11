@@ -30,7 +30,10 @@ public class ForCommand implements Command {
 
     @Override
     public String getRegex() {
-        return "^for\\s*\\((.+)\\)\\s*\\{$";
+        // Parentheses are optional so `for item of list { ... }` also matches;
+        // a non-matching header used to drop the whole block without any error.
+        // The negative lookahead keeps identifiers like `format` from matching.
+        return "^for(?![A-Za-z0-9_])\\s*(?:\\((.+)\\)|(.+?))\\s*\\{$";
     }
 
     @Override
@@ -48,7 +51,7 @@ public class ForCommand implements Command {
     public void execute(Context ctx, String line, List<String> blockBody) throws Exception {
         Matcher m = getMatcher(line);
         if (m.find()) {
-            String inside = m.group(1).trim();
+            String inside = m.group(1) != null ? m.group(1).trim() : m.group(2).trim();
 
             if (inside.contains(";")) {
                 // Classic C-style for loop: init; condition; update

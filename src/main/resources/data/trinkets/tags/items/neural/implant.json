@@ -1,4 +1,12 @@
 {
+  "fabric:load_conditions": [
+    {
+      "condition": "fabric:all_mods_loaded",
+      "values": [
+        "computercraft"
+      ]
+    }
+  ],
   "replace": false,
   "values": [
     "kashub:neuro_implant_t1",

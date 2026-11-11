@@ -519,4 +519,56 @@ print "Then restart this script - events should still work!"
 
 ---
 
+## Bug: Block headers without parentheses were skipped silently (FIXED 2026-11-11)
+
+**Symptom:** running `while i < 3 { ... }` from the editor printed nothing at all — no output,
+no error, no task completion message. Users read it as "the interpreter is broken".
+
+**Root cause:** `WhileCommand.getRegex()` was `^while\s*\((.+)\)\s*\{$` — parentheses were
+mandatory. A header without them matched no command, and `Interpreter.execute` had no branch for
+"this line opens a block but no command claims it", so it consumed the header *and* its extracted
+body in silence.
+
+**Fix:**
+- `WhileCommand`, `IfCommand`, `ForCommand` now accept an optional parenthesised header
+  (`while (i < 3) {` and `while i < 3 {` both match) with a negative lookahead so identifiers
+  like `whilex` / `iffy` / `format` are not swallowed.
+- `Interpreter.execute` throws `Unknown block command: '<header>'` when a `{`-line matches no
+  command, so a typo can never again look like silence.
+
+**Tests:** `InterpreterTest` — `whileWithoutParens`, `ifWithoutParens`, `forOfWithoutParens`,
+`unmatchedBlockHeaderIsReported` (59/59 suite green).
+
+---
+
+## Bug: Editor saved scripts into a literal `~` directory (FIXED 2026-11-11)
+
+**Symptom:** a script typed in the editor vanished; the script list never showed it, and
+`/api/run` could not find it. A folder literally named `~` appeared under
+`config/kashub/scripts/`.
+
+**Root cause:** editor tabs carry VFS paths such as `~/ponos.kh`, and `ScriptManager.saveScript`
+passed that straight to `SCRIPTS_DIR.resolve(name)`. `Path.resolve` does not expand tildes, so the
+file landed in `<scripts>/~/ponos.kh`. `loadScript` had the same flaw.
+
+**Fix:** `ScriptManager.stripHomePrefix` strips `~/` / `~` and any leading slashes before resolving,
+refuses empty names, and rejects paths that escape the scripts directory via `..`
+(`saveScript` normalises and verifies `startsWith(SCRIPTS_DIR)`).
+
+---
+
+## Bug: Peripheral scan answered for blocks with ComputerCraft absent (FIXED 2026-11-11)
+
+**Symptom:** holding the scan key over grass produced
+`minecraft:grass_block: ["§8--- Not a CC:T Peripheral ---"]` in `scanned_peripherals.json`, i.e.
+the feature pretended to work in a pack with no CC installed.
+
+**Root cause:** the client key handler was gated, but the server-side
+`CCTBridge.handlePeripheralScanRequest` never verified that `computercraft` was loaded.
+
+**Fix:** the server handler returns early (debug log) when
+`KHWrapper.get().isModLoaded("computercraft")` is false.
+
+---
+
 **Все критичные баги исправлены!** ✅

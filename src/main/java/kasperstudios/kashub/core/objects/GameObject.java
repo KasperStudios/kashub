@@ -30,7 +30,10 @@ public class GameObject extends Value implements Documentable {
 
         methods.put("fullBright", Value.of((Callable) (ctx, args) -> {
             fullBrightEnabled = true;
-            setGammaDirectly(Minecraft.getInstance().options.gamma(), 100.0);
+            // Minecraft clamps gamma to [0,1]; pushing 100.0 into the option makes the game log
+            // "Illegal option value 100.0 for options.gamma" on every write. The actual bright
+            // effect comes from LightTextureMixin, so a legal max value is enough here.
+            setGammaDirectly(Minecraft.getInstance().options.gamma(), 1.0);
             return Value.TRUE;
         }));
 

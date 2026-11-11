@@ -26,7 +26,10 @@ public class WhileCommand implements Command {
 
     @Override
     public String getRegex() {
-        return "^while\\s*\\((.+)\\)\\s*\\{$";
+        // Parentheses are optional: `while i < 3 { ... }` is valid KhScript too.
+        // Requiring them silently skipped the whole block (no match, no error).
+        // The negative lookahead keeps identifiers like `whilex` from matching.
+        return "^while(?![A-Za-z0-9_])\\s*(?:\\((.+)\\)|(.+?))\\s*\\{$";
     }
 
     @Override
@@ -44,7 +47,9 @@ public class WhileCommand implements Command {
     public void execute(Context ctx, String line, List<String> blockBody) throws Exception {
         Matcher m = getMatcher(line);
         if (m.find()) {
-            String condition = m.group(1);
+            String condition = m.group(1) != null ? m.group(1) : m.group(2);
+            if (condition == null || condition.isBlank())
+                throw new IllegalArgumentException("while: missing condition");
 
             while (!ctx.shouldStop && !Thread.currentThread().isInterrupted() && Parser.evaluate(condition, ctx).asBoolean()) {
                 Context innerCtx = new Context(ctx);

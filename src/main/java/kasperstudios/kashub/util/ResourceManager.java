@@ -27,10 +27,13 @@ public class ResourceManager {
     private static final Path DOCS_DIR = KHWrapper.get()
             .getConfigDir().resolve("kashub/docs");
 
-    /** System scripts that must always be present. */
-    private static final List<String> SYSTEM_SCRIPTS = List.of(
-            "cd.kh", "ls.kh", "open.kh", "kh.kh"
-    );
+    /**
+     * System scripts that must always be present.
+     * Intentionally empty: cd/ls/open/kh are implemented natively in {@link TerminalManager}
+     * and are resolved before the VFS lookup, so bundling .kh duplicates only produced
+     * "Bundled script not found" warnings on every start.
+     */
+    private static final List<String> SYSTEM_SCRIPTS = List.of();
 
     /** Embedded documentation resources to seed into config/kashub/docs/ */
     private static final String DOCS_RESOURCE_PREFIX = "assets/kashub/docs/";

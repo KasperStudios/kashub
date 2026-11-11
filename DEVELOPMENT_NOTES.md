@@ -337,10 +337,26 @@ The following API surface is considered stable and normalized as of Phase 0.5 st
 
 ### Core Commands
 - `let`, `var` : Declaration. Supports `let x = 5` or `let x`.
-- `if (condition) { block }` : Conditional block. Requires braces.
-- `while (condition) { block }` : Loop. Safe against infinite spinning (Thread interrupt check).
+- `if [condition] { block }` : Conditional block. Parentheses are optional.
+- `while [condition] { block }` : Loop. Parentheses are optional. Safe against infinite spinning (Thread interrupt check).
+- `for (init; cond; update) { block }` / `for item of list { block }` : Parentheses are optional for the `of` form.
 - `fn name(args) { block }` : Function declaration.
 - `assignment` : Supports deep updates: `obj.prop = value`.
+
+> Flow headers accept both `while (i < 3) {` and `while i < 3 {`. A `{`-line that matches no
+> command now raises `Unknown block command` instead of silently dropping the block, and the
+> command regexes use a negative lookahead so identifiers (`whilex`, `iffy`, `format`) do not match.
+
+### Script Storage Rules
+- Script names arrive from editor tabs as VFS paths (`~/name.kh`). `ScriptManager` strips the
+  `~/`/`~` prefix before resolving and rejects names that escape `SCRIPTS_DIR` via `..`.
+- Never pass a `~`-prefixed path straight into `Path.resolve`: it creates a literal `~` directory
+  that the script list does not show.
+
+### Integration Gates
+- ComputerCraft-dependent features must check `KHWrapper.get().isModLoaded("computercraft")` on
+  **both** sides. The client key gate alone is not enough: the server handler answered
+  "Not a CC:T Peripheral" for ordinary blocks in packs without CC.
 
 ### Verified Global Objects
 - **System** : `print`, `log`, `wait(ms)`, `time()`, `exit()`, `openFile(path)`, `memory()`, `gc()`, `console(cmd)`.
@@ -357,6 +373,6 @@ The following API surface is considered stable and normalized as of Phase 0.5 st
 
 ---
 
-**Last Updated:** 2026-09-19
+**Last Updated:** 2026-11-11
 **Project Status:** v1.0.0-FSR released (First Stable Release — Fabric + NeoForge 1.21.1)
 **DevNotes Version:** v1.0.0-FSR

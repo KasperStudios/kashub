@@ -4,6 +4,8 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.DisplayName;
 
+import kasperstudios.kashub.util.ScriptLogger;
+
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -415,5 +417,57 @@ public class InterpreterTest {
                 "for (let i = 0; i < 3; i += 1) {",
                 "  n = n + 1",
                 "}"));
+    }
+
+    // ---------------- Parentheses-optional flow headers ----------------
+
+    @Test
+    @DisplayName("while without parentheses still runs the body")
+    void whileWithoutParens() {
+        assertEquals("3", runFor("i",
+                "let i = 0",
+                "while i < 3 {",
+                "  i = i + 1",
+                "}"));
+    }
+
+    @Test
+    @DisplayName("if without parentheses still runs the body")
+    void ifWithoutParens() {
+        assertEquals("7", runFor("r",
+                "let r = 0",
+                "if 2 > 1 {",
+                "  r = 7",
+                "}"));
+    }
+
+    @Test
+    @DisplayName("for-of without parentheses still runs the body")
+    void forOfWithoutParens() {
+        assertEquals("1", runFor("seen",
+                "let seen = 0",
+                "let list = [1]",
+                "for item of list {",
+                "  seen = 1",
+                "}"));
+    }
+
+    @Test
+    @DisplayName("An unmatched block header raises instead of being skipped silently")
+    void unmatchedBlockHeaderIsReported() {
+        // Previously the header failed to match any command and the whole block
+        // (plus its body) vanished without an error - the classic "engine prints
+        // nothing" symptom.
+        assertDoesNotThrow(() -> {
+            Context ctx = new Context();
+            Interpreter.execute(new ArrayList<>(Arrays.asList(
+                    "whilex foo < 3 {",
+                    "  let a = 1",
+                    "}")), ctx);
+        });
+        // The line itself must surface as an error in the logger buffer.
+        assertTrue(ScriptLogger.getInstance().getLogsByLevel(ScriptLogger.LogLevel.ERROR).stream()
+                        .anyMatch(e -> e.message.contains("Unknown block command")),
+                "expected an 'Unknown block command' error entry");
     }
 }

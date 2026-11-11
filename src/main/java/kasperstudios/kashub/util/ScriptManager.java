@@ -33,6 +33,19 @@ public class ScriptManager {
         }
     }
 
+    /**
+     * Strips the virtual home prefix ({@code ~/} or {@code ~}) from a script name.
+     *
+     * <p>Editor tabs carry VFS paths like {@code ~/ponos.kh}. Passing that straight to
+     * {@code Path.resolve} created a literal directory named {@code ~} inside the
+     * scripts folder, so saves silently landed somewhere the file list never showed.
+     *
+     * @see ScriptPaths#stripHomePrefix
+     */
+    static String stripHomePrefix(String name) {
+        return ScriptPaths.stripHomePrefix(name);
+    }
+
     public static boolean saveScript(String name, String content) {
         try {
             if (isSystemScript(name)) {
@@ -40,9 +53,19 @@ public class ScriptManager {
                 return false;
             }
 
-            String filename = name.endsWith(".kh") ? name : name + ".kh";
+            String filename = stripHomePrefix(name);
+            if (filename == null || filename.isEmpty()) {
+                Kashub.LOGGER.warn("Refusing to save script with an empty name");
+                return false;
+            }
+            filename = filename.endsWith(".kh") ? filename : filename + ".kh";
 
-            Path scriptFile = SCRIPTS_DIR.resolve(filename);
+            Path scriptFile = ScriptPaths.resolveInside(SCRIPTS_DIR, filename);
+            // Guard against `..` in the name escaping the scripts directory.
+            if (scriptFile == null) {
+                Kashub.LOGGER.warn("Blocked script save outside scripts dir: " + name);
+                return false;
+            }
             Files.createDirectories(scriptFile.getParent());
             Files.writeString(scriptFile, content, StandardCharsets.UTF_8);
             return true;
@@ -54,6 +77,8 @@ public class ScriptManager {
 
     public static String loadScript(String name) {
         try {
+            name = stripHomePrefix(name);
+            if (name == null || name.isEmpty()) return null;
             String filename = name.endsWith(".kh") ? name : name + ".kh";
             String baseName = name.replace(".kh", "");
 

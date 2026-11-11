@@ -172,6 +172,12 @@ public class Interpreter {
                         throw new SecurityException("Access Denied: Command '" + cmd.getName() + "' requires 'sudo' privileges.");
                     }
                     cmd.execute(ctx, line, blockBody);
+                } else if (blockBody != null) {
+                    // A block header that matched no command used to be skipped in
+                    // silence: no output, no error, the body simply never ran. That
+                    // made every typo look like "the engine prints nothing".
+                    throw new IllegalStateException(
+                            "Unknown block command: '" + line + "'. Check the syntax of the statement header.");
                 } else {
                     // Fallback: execute as expression statement
                     Parser.evaluate(line, ctx);

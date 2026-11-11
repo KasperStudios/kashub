@@ -31,7 +31,17 @@ public class KashubAPIServer {
 
     private KashubAPIServer() {
         this.executor = Executors.newFixedThreadPool(4);
-        this.gson = new GsonBuilder().setPrettyPrinting().create();
+        this.gson = new GsonBuilder()
+                // Gson cannot reflect into java.time on Java 17+ (module not opened), so
+                // serializing a LogEntry used to throw and the handler answered with nothing
+                // (empty reply / HTTP 000). Serialize timestamps as ISO strings instead.
+                .registerTypeAdapter(java.time.LocalDateTime.class,
+                        (com.google.gson.JsonSerializer<java.time.LocalDateTime>)
+                                (src, type, ctx) -> new com.google.gson.JsonPrimitive(src.toString()))
+                .registerTypeAdapter(java.time.LocalDateTime.class,
+                        (com.google.gson.JsonDeserializer<java.time.LocalDateTime>)
+                                (json, type, ctx) -> java.time.LocalDateTime.parse(json.getAsString()))
+                .setPrettyPrinting().create();
     }
 
     public static KashubAPIServer getInstance() {

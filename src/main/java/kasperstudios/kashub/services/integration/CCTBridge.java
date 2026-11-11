@@ -446,7 +446,16 @@ public class CCTBridge {
      */
     public void handlePeripheralScanRequest(ServerPlayer player, BlockPos pos) {
         Kashub.LOGGER.info("CCTBridge: Received Peripheral Scan Request from {} at {}", player.getScoreboardName(), pos);
-        
+
+        // Scanning inspects ComputerCraft peripherals. Without CC installed no block can
+        // ever be a peripheral, so the request must be rejected instead of answering
+        // "Not a CC:T Peripheral" for every right-clicked block.
+        if (!KHWrapper.get().isModLoaded(CCT_MOD_ID)) {
+            Kashub.LOGGER.debug("CCTBridge: Ignoring peripheral scan from {} - ComputerCraft is not installed",
+                    player.getScoreboardName());
+            return;
+        }
+
         // Enforce T2 requirement unless creative or casual
         int tier = kasperstudios.kashub.services.AccessPolicy.getInstance().getImplantTier(player);
         Kashub.LOGGER.info("CCTBridge: Player {} tier is {}", player.getScoreboardName(), tier);

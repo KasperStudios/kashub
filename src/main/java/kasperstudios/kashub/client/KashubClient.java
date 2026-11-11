@@ -181,8 +181,14 @@ public class KashubClient {
 
                 int implantTier = kasperstudios.kashub.services.AccessPolicy.getInstance().getImplantTier(client.player);
 
-                // SCAN LOGIC - Only if no screen is open
-                if (client.screen == null) {
+                // SCAN LOGIC - Only if no screen is open.
+                // Scanning reads ComputerCraft peripherals, so it is meaningless (and confusing)
+                // without ComputerCraft installed: holding Alt in a vanilla-ish pack used to do
+                // nothing but spam "Tier 2 required". Gate the whole path on the mod being loaded
+                // and on having a Tier 2 implant.
+                boolean cctLoaded = kasperstudios.kashub.services.integration.ModBridgeManager
+                        .getInstance().isModLoaded("computercraft");
+                if (client.screen == null && cctLoaded && implantTier >= 2) {
                     boolean isHoldingScan = KHClientWrapper.isKeyPressed(GLFW.GLFW_KEY_LEFT_ALT);
                     
                     if (isHoldingScan && implantTier >= 2) {
