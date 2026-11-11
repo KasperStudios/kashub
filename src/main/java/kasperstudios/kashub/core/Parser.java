@@ -27,7 +27,7 @@ public class Parser {
             skipWhitespace();
             if (pos >= input.length())
                 return Value.NULL;
-            Value result = parseTernary();
+            Value result = parseAssignment();
             skipWhitespace();
             return result;
         } catch (StackOverflowError e) {
@@ -409,6 +409,104 @@ public class Parser {
             }
         }
         return Value.of(list);
+    }
+
+    /**
+     * Handles assignment expressions, including compound assignment.
+     *
+     * <p>Recognises {@code name = expr}, {@code name += expr} (and {@code -=}, {@code *=}, {@code /=},
+     * {@code %=}) plus {@code ++}/{@code --} increments on a bare variable. Everything else falls
+     * straight through to the ternary parser at the same position, so ordinary expressions are
+     * unaffected.
+     *
+     * <p>Without this, an update such as {@code for (let i = 0; i < 3; i++)} evaluated to just
+     * {@code i}: the counter never advanced, so the loop body ran until the client froze.
+     */
+    private Value parseAssignment() {
+        skipWhitespace();
+        int start = pos;
+
+        if (pos + 1 < input.length()) {
+            String two = input.substring(pos, pos + 2);
+            if (two.equals("++") || two.equals("--")) {
+                pos += 2;
+                String name = parseIdentifierOnly();
+                if (name.isEmpty()) {
+                    pos = start;
+                } else {
+                    return applyIncrement(ctx, name, two.equals("++") ? 1 : -1);
+                }
+            }
+        }
+
+        if (pos < input.length() && (input.charAt(pos) == '$' || Character.isLetter(input.charAt(pos))
+                || input.charAt(pos) == '_')) {
+            boolean isEnv = input.charAt(pos) == '$';
+            pos++;
+            while (pos < input.length() && (Character.isLetterOrDigit(input.charAt(pos)) || input.charAt(pos) == '_'))
+                pos++;
+            String name = input.substring(isEnv ? start + 1 : start, pos);
+
+            skipWhitespace();
+
+            String op = null;
+            if (pos + 1 < input.length()) {
+                String two = input.substring(pos, pos + 2);
+                if (two.equals("++") || two.equals("--")) {
+                    pos += 2;
+                    return applyIncrement(ctx, name, two.equals("++") ? 1 : -1);
+                }
+                if (two.equals("+=") || two.equals("-=") || two.equals("*=")
+                        || two.equals("/=") || two.equals("%=")) {
+                    op = two;
+                    pos += 2;
+                }
+            }
+            if (op == null && pos < input.length() && input.charAt(pos) == '='
+                    && !(pos + 1 < input.length() && input.charAt(pos + 1) == '=')) {
+                op = "=";
+                pos++;
+            }
+
+            if (op != null) {
+                Value rhs = parseTernary();
+                return applyAssignment(ctx, name, op, rhs);
+            }
+            pos = start;
+        }
+
+        return parseTernary();
+    }
+
+    private Value applyAssignment(Context ctx, String name, String op, Value rhs) {
+        if (op.equals("=")) {
+            ctx.setVariable(name, rhs);
+            return rhs;
+        }
+        Value current = ctx.getVariable(name);
+        double a = current == null ? 0 : current.asDouble();
+        double b = rhs.asDouble();
+        double res = switch (op) {
+            case "+=" -> a + b;
+            case "-=" -> a - b;
+            case "*=" -> a * b;
+            case "/=" -> b == 0 ? 0 : a / b;
+            case "%=" -> b == 0 ? 0 : a % b;
+            default -> a;
+        };
+        Value result = Value.of(res);
+        ctx.setVariable(name, result);
+        return result;
+    }
+
+    private Value applyIncrement(Context ctx, String name, int delta) {
+        Value current = ctx.getVariable(name);
+        double base = current == null ? 0 : current.asDouble();
+        double updated = base + delta;
+        Value result = Value.of(updated);
+        ctx.setVariable(name, result);
+        // Post-increment semantics: the expression yields the previous value.
+        return Value.of(base);
     }
 
     private void skipWhitespace() {

@@ -62,15 +62,32 @@ public class FunctionDeclarationCommand implements Command {
             this.body = body;
         }
 
+        /**
+         * Maximum nested function calls per thread. Unbounded recursion used to escape as a
+         * StackOverflowError and take the whole client down; this bounds it to a script error.
+         */
+        private static final int MAX_CALL_DEPTH = 200;
+        private static final ThreadLocal<Integer> DEPTH = ThreadLocal.withInitial(() -> 0);
+
         @Override
         public Value call(Context parentCtx, List<Value> args) {
-            Context innerCtx = new Context(parentCtx, true);
-            for (int i = 0; i < argNames.size(); i++) {
-                Value val = (i < args.size()) ? args.get(i) : Value.NULL;
-                innerCtx.declareVariable(argNames.get(i), val);
+            int depth = DEPTH.get();
+            if (depth >= MAX_CALL_DEPTH) {
+                throw new RuntimeException("Recursion depth limit exceeded (" + MAX_CALL_DEPTH
+                        + ") in function '" + name + "'");
             }
-            Interpreter.executeBlock(body, innerCtx);
-            return innerCtx.returnValue;
+            DEPTH.set(depth + 1);
+            try {
+                Context innerCtx = new Context(parentCtx, true);
+                for (int i = 0; i < argNames.size(); i++) {
+                    Value val = (i < args.size()) ? args.get(i) : Value.NULL;
+                    innerCtx.declareVariable(argNames.get(i), val);
+                }
+                Interpreter.executeBlock(body, innerCtx);
+                return innerCtx.returnValue;
+            } finally {
+                DEPTH.set(depth);
+            }
         }
     }
 }
