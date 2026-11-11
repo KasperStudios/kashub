@@ -71,7 +71,47 @@ v1.0.0-FSR (First Stable Release) achieved.
 ### Research & Proposals (Not yet canonical)
 - [ ] **Dynamic Documentation** (Under discussion) - Advanced implant functionality.
 
+### Fixed (v1.0.0-FSR / KHGui 1.0.11)
+- [x] **Tab bar geometry rewritten into one source of truth** — new `KHGui/common/.../core/TabBarLayout.java` computes every tab rect (label ellipsis, close glyph, close hitbox, gap, min/max width) once. `renderTabs`, `mouseClicked`, `mouseScrolled` and `clampTabScroll` in **both** `fabric` and `neoforge` `CodeEditorScreen` now consume `tabRects()` instead of each recomputing `textWidth + tabPadding + 20` locally — that drift was why the `x` slid onto the filename from the 5th tab onward.
+- [x] **Tab strip now scrolls instead of overlapping the toolbar** — `getTabStripWidth()` reserves real toolbar space (`editorArea.w - 10 - 4 - buttons*26`), overflow shrinks tabs to `MIN_TAB_WIDTH` and then scrolls horizontally (`TabBarLayout.maxScroll` + wheel over the strip), with a thin accent scrollbar drawn only while overflowing. Strip is scissored so tabs can never paint over the toolbar.
+- [x] **Close `x` click no longer switches tabs instead of closing** — hit-testing uses `TabRect.isCloseHit()` (16px hitbox around the 12px glyph). Previously the click fell through to `handleTabSwitch` because the painted and the tested coordinates disagreed.
+- [x] **Phantom dirty flag removed (root cause of `• ` prefixes)** — `KashubEditorContext.getContent()` used to return `"\n"` for an empty file while the buffer held `""`, so the very first `updateContent()` marked fresh files dirty. It now returns the stored string verbatim, and `openFile`/`restoreSession` no longer fabricate a newline either.
+- [x] **Buffer written into the correct tab on switch/close** — `handleTabSwitch` and `closeTabAt` persist `document.getText()` into `lastTabIndex` (the tab the buffer belongs to), not into the tab being switched to; a refused close (`dirtyFiles` guard) leaves the buffer untouched and no longer corrupts `activeTabIndex`.
+- [x] **Content bleeding between tabs fixed** — every path that changes the active tab (`tick` change detection, explorer click, tab switch, close) funnels through one `syncFromContext()` that re-reads content, `lastTabIndex`, `lastFile`, `lastContent` and re-clamps scroll, so a stale index can no longer overwrite a sibling tab's text.
+- [x] **`activeTabIndex` keeps the same file selected after close** — closing a tab left of the active one decrements the index instead of silently jumping to a different file.
+
+### Known Issues & Bugs
+<!-- Testing Phase: UI/GUI reviewed by Kasper; Core Scripting & Terminal dispatched to Crow5431 for stress-testing -->
+- **VFS / File Menu Integration**:
+  - Top "File" menu disconnected from VFS: Menu actions ("Open...", "Save As...", "Save") currently operate strictly on legacy scripts folder via `ScriptManager.getUserScripts()` / `ScriptManager.saveScript()` instead of navigating and interacting with the Virtual File System (VFS / CC mounted mounts `/mnt/cc/`). "Open..." only lists `.kh` files in user scripts, making it redundant with the sidebar tree and useless for real file system browsing.
+- **Task Manager & Process Lifecycle**:
+  - Stopped processes retention & ticking uptime: Task Manager retains all terminated/stopped scripts (`State.STOPPED`, `State.FINISHED`, `State.ERROR`) indefinitely in the active list as if it were a persistent historical log, rather than managing currently active/running scripts.
+  - Frozen uptime calculation bug: In `Task.java`, `getUptime()` simply computes `System.currentTimeMillis() - startTime` unconditionally without checking if the task is stopped/finished, causing the timer to keep counting up forever even after process termination.
+  - Autorun tab UI/UX & layout overlap: The dual-column layout ("Autorun" vs "Available") with middle transfer buttons (`->` / `<-`) has overlapping controls (buttons collide with columns, text gets severely truncated). Redesign needed: replace dual-list transfer with a clean single-view list of configured autorun scripts with per-row action buttons (Run/Remove/Toggle) and an explicit "+ Add Script" action opening a modal/file picker or checkbox list of available scripts.
+
+- **Documentation UI (DocsDialog)**:
+  - Missing "Copy Example" action: KHScript Documentation viewer displays signatures, syntax, and examples (e.g. for `player`, `world`, `game`), but lacks a click-to-copy button or interaction to copy code snippets/examples straight into the clipboard or active editor document.
+
+- **Autocomplete & Code Completion**:
+  - Autocomplete does not trigger as-you-type / missing automatic completion popup: In previous versions completion was active, but currently in `CodeEditorScreen`, completions are gated strictly behind manual `Ctrl+Space` (`keyCode == 32 && (modifiers & 2) != 0`). There is no auto-triggering on typing identifier chars or dot access (`.`), and/or `context.getCompletionProvider()` returns empty suggestions due to prefix resolution mismatch.
+
+- **Pathfinding / Movement**:
+  - Creative Mode Navigation & Flight Fallback Strategy:
+    - **Current issue**: Pathfinding eagerly activates flight mode and 3D direct flight jumps even during trivial ground traversal, causing unwanted flight triggers, hovering a millimeter off the ground, hanging on block edges, or wall clipping.
+    - **Proposed / agreed architecture**: Ground walking/jumping must ALWAYS be the primary pathfinding mode (even in Creative mode). 3D Flight pathfinding should ONLY be activated as a fallback: if and only if standard ground/jump A* fails to find a valid route to the target, and the player has flight ability (Creative / MayFly), it falls back to full 3D aerial pathfinding.
+    - **Heel Catching / Hanging on Block Edge**: Even when flight engages, as soon as `dy` drops slightly (`dy <= 0.2` or `Math.abs(dy) <= 0.5`), `KHClientWrapper.setKeyState("jump", false)` cuts vertical thrust prematurely before clearing the block's collision box. Vertical clearance margin required.
+    - **Erratic Jitter / Oscillation during Vertical Flight (Ascent & Descent)**: When gaining altitude or descending in flight, the bot twitches back and forth horizontally ("летает туда сюда") instead of ascending or descending vertically in place.
+      - **Root cause**: `distSq` calculation at line 311 checks 3D distance (`distSq = dx*dx + dy*dy + dz*dz`). Even when horizontal offset (`dx*dx + dz*dz`) is negligible, huge vertical `|dy|` (both during ascent with `jump` and descent with `sneak`) keeps `distSq > 0.1` true, forcing `setKeyState("forward", true)`. The bot flies forward while trying to climb or dive, overshoots the waypoint horizontally, spins yaw 180°, flies back, causing infinite horizontal zig-zagging instead of pure vertical movement. Horizontal distance must be decoupled: only press "forward" if `(dx*dx + dz*dz) > threshold`.
+    - **Flight Waypoint Overshoot / Missed Checkpoint Oscillation**:
+      - **Symptom**: In flight, the player moves much faster than walking speed (creative fly inertia), frequently overshooting waypoints on the first pass because the per-tick position jumps past the tight acceptance radius (`wDistSq < 0.64` and `|wdy| < 1.5`).
+      - **Behavior**: The waypoint is not registered on the initial fly-by, so the bot turns around, flies back, and usually catches/clears the checkpoint on the second attempt after losing speed on the turn (1-2 overshoot oscillations per fast waypoint).
+      - **Root cause clue**: `PathfindingService.java:264-278` waypoint advancement only checks a point-in-radius snapshot per tick rather than ray/segment projection or segment closest point. High flight velocity causes it to overshoot the bubble on pass 1, requiring an unnecessary turn-back before proceeding.
+  - Creative mode pathfinding clipping through walls:
+    - **Symptom**: In Creative mode, pathfinding generates trajectories directly cutting through walls, solid blocks, and obstacles.
+    - **Root cause**: `PathfindingService.java:474-492` implements "Creative Flight movement" with a 3D sphere jump (`r = 4`) checked only by `hasLineOfSight`. In `hasLineOfSight(world, from, to)`, raycast points only check a single point coordinate along the vector without player hitbox clearance (no height check `check.above()` for the 1.8m player body, and float-to-int conversion skips corner blocks), causing the A* graph to connect nodes straight through walls and corners as if the player had noclip (spectator).
+
 ### Planned / TODO
+- [ ] **File Explorer Drag & Drop**: Drag & drop support in sidebar file tree for moving files between directories / folders in VFS.
 - [ ] **Neuro-Implant** (Phase 1) - Survival access gating via inventory slot.
 - [ ] **Advanced Interaction Reach** - Hand-reach based detection (max 10-15 blocks).
 - [ ] **ComputerCraft Integrated Documentation** - KHScript tutorials inside CC terminal.

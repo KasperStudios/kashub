@@ -88,8 +88,37 @@ while (i < 5) {
 }
 ```
 
+### For Loop
+```javascript
+for (let i = 0; i < 5; i++) {
+    System.print(i);
+}
+```
+
+Iterate a collection:
+```javascript
+for (let item of [10, 20, 30]) {
+    System.print(item);
+}
+```
+
 ### Loops: Break & Continue
-Standard `break` and `continue` keywords are supported within `while` loops.
+Standard `break` and `continue` keywords are supported within `while` and `for` loops.
+
+## Increment & Compound Assignment
+
+```javascript
+let i = 0
+i++          // i becomes 1
+i--          // i becomes 0 again
+
+let n = 10
+n += 5       // 15
+n -= 3       // 12
+n *= 2       // 24
+n /= 4       // 6
+n %= 4       // 2
+```
 
 ## Functions
 
@@ -127,8 +156,39 @@ The following commands are available globally without an object prefix:
 
 ---
 
+
+## Events
+
+`onEvent` registers a block that runs whenever a game event fires. The block body is not executed
+immediately — it is stored and re-run on each occurrence.
+
+```kh
+onEvent onTick {
+    // `event_tick` counts client ticks (fires every 20 ticks)
+    if (event_tick > 100) {
+        System.print("still alive")
+    }
+}
+```
+
+Available events: `onTick`, `onDamage`, `onHeal`, `onHunger`, `onDeath`.
+
+Event payloads are exposed as `event_<field>` variables:
+
+| Event | Variables |
+|-------|-----------|
+| `onTick` | `event_tick`, `event_time` |
+| `onDamage` | `event_damage`, `event_health` |
+| `onHeal` | `event_heal`, `event_health` |
+| `onHunger` | `event_hunger` |
+| `onDeath` | `event_position_x`, `event_position_y`, `event_position_z` |
+
+`onDeath` fires **once per death**, when health reaches zero — not every tick of the death screen.
+
+Several scripts may handle the same event; each gets its own context, so variables do not leak
+between handlers. Re-running a script replaces its own handler rather than adding a duplicate.
+
 ## Limitations (v1.0.0)
 
-- **For Loops**: Use `while` loops instead.
 - **Async Blocks**: Currently managed via the Terminal's background execution (`run script &`).
 - **Classes**: KHScript is prototype-based; full class declarations are planned for v1.1.0.

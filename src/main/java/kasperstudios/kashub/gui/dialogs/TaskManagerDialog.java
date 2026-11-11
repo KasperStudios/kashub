@@ -12,6 +12,7 @@ import kasperstudios.kashub.core.State;
 import kasperstudios.kashub.core.Task;
 import kasperstudios.kashub.core.TaskManager;
 import kasperstudios.kashub.util.ScriptManager;
+import kasperstudios.kashub.util.ScriptLogger;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
@@ -51,9 +52,11 @@ public class TaskManagerDialog extends Screen {
     private List<String> autorunScripts = new ArrayList<>();
     private int autorunScrollY = 0;
     private int hoveredAutorunIndex = -1;
-    private int hoveredAvailableIndex = -1;
-    private int selectedAutorunIndex = -1;
-    private int selectedAvailableIndex = -1;
+    /** 0 = none, 1 = Run button, 2 = Remove button of the hovered autorun row. */
+    private int hoveredAutorunButton = 0;
+
+    private static final int AUTORUN_HEADER_HEIGHT = 30;
+    private static final int ROW_BUTTON_WIDTH = 58;
 
     private static final int HEADER_HEIGHT = 40;
     private static final int TAB_HEIGHT = 32;
@@ -65,9 +68,6 @@ public class TaskManagerDialog extends Screen {
     private int getDialogHeight() { return this.height; }
 
     private float pulseAnimation = 0f;
-    private long lastClickTime = 0;
-    private int lastClickedIndex = -1;
-    private boolean lastClickWasAutorun = false;
 
     public TaskManagerDialog(Screen parent) {
         super(Component.literal("Task Manager"));
@@ -401,7 +401,7 @@ public class TaskManagerDialog extends Screen {
             int maxScroll = Math.max(0, tasks.size() * ROW_HEIGHT - listHeight);
             scrollY = Math.max(0, Math.min(maxScroll, scrollY - (int) (verticalAmount * ROW_HEIGHT)));
         } else {
-            int maxScroll = Math.max(0, Math.max(autorunScripts.size(), allScripts.size()) * ROW_HEIGHT - listHeight);
+            int maxScroll = Math.max(0, autorunScripts.size() * ROW_HEIGHT - listHeight);
             autorunScrollY = Math.max(0, Math.min(maxScroll, autorunScrollY - (int) (verticalAmount * ROW_HEIGHT)));
         }
         return true;
@@ -422,13 +422,6 @@ public class TaskManagerDialog extends Screen {
         autorunScripts = new ArrayList<>(config.autorunScripts);
         allScripts = new ArrayList<>(ScriptManager.getAllScripts());
         allScripts.removeAll(autorunScripts);
-
-        if (selectedAutorunIndex >= autorunScripts.size()) {
-            selectedAutorunIndex = autorunScripts.isEmpty() ? -1 : autorunScripts.size() - 1;
-        }
-        if (selectedAvailableIndex >= allScripts.size()) {
-            selectedAvailableIndex = allScripts.isEmpty() ? -1 : allScripts.size() - 1;
-        }
     }
 
     private void renderAutorunPanel(GuiGraphics context, int dx, int dy, int mouseX, int mouseY, float delta) {
@@ -436,185 +429,177 @@ public class TaskManagerDialog extends Screen {
         int panelWidth = getDialogWidth() - 16;
         int panelX = dx + 8;
 
-        int leftWidth = (panelWidth - 20) / 2;
-        int rightWidth = panelWidth - leftWidth - 20;
-        int rightX = panelX + leftWidth + 20;
+        context.fill(panelX, dy, panelX + panelWidth, dy + panelHeight, adjustBrightness(theme.getSidebarBackground(), 3));
+        context.fill(panelX, dy, panelX + panelWidth, dy + AUTORUN_HEADER_HEIGHT, adjustBrightness(theme.getSidebarBackground(), 8));
+        context.drawString(font, Component.literal("Autorun scripts"), panelX + 10, dy + 11, theme.getPrimaryText(), true);
 
-        renderAutorunList(context, panelX, dy, leftWidth, panelHeight, mouseX, mouseY, true);
-        renderAutorunList(context, rightX, dy, rightWidth, panelHeight, mouseX, mouseY, false);
+        // "+ Add Script" opens a picker with every script not yet in the autorun list.
+        int addWidth = 110;
+        int addX = panelX + panelWidth - addWidth - 10;
+        int addY = dy + 5;
+        boolean addHovered = mouseX >= addX && mouseX < addX + addWidth && mouseY >= addY && mouseY < addY + 20;
+        context.fill(addX, addY, addX + addWidth, addY + 20, addHovered ? 0xFF55FF55 : theme.getPrimaryAccent());
+        String addLabel = "+ Add Script";
+        context.drawString(font, Component.literal(addLabel), addX + (addWidth - font.width(addLabel)) / 2, addY + 6, 0xFFFFFFFF, true);
 
-        int centerX = panelX + leftWidth + 4;
-        int centerY = dy + panelHeight / 2 - 20;
+        int listX = panelX + 6;
+        int listY = dy + AUTORUN_HEADER_HEIGHT;
+        int listWidth = panelWidth - 12;
+        int listHeight = panelHeight - AUTORUN_HEADER_HEIGHT - 6;
 
-        boolean addHovered = mouseX >= centerX && mouseX < centerX + 32 &&
-                mouseY >= centerY && mouseY < centerY + 24;
-        context.fill(centerX, centerY, centerX + 32, centerY + 24,
-                addHovered ? 0xFF55FF55 : theme.getHover());
-        context.drawString(font, Component.literal("->"), centerX + 10, centerY + 8, 0xFFFFFFFF, false);
+        context.fill(listX, listY, listX + listWidth, listY + listHeight, 0x33000000);
 
-        boolean removeHovered = mouseX >= centerX && mouseX < centerX + 32 &&
-                mouseY >= centerY + 28 && mouseY < centerY + 52;
-        context.fill(centerX, centerY + 28, centerX + 32, centerY + 52,
-                removeHovered ? 0xFFFF4444 : theme.getHover());
-        context.drawString(font, Component.literal("<-"), centerX + 10, centerY + 36, 0xFFFFFFFF, false);
-    }
-
-    private void renderAutorunList(GuiGraphics context, int x, int y, int width, int height,
-            int mouseX, int mouseY, boolean isAutorunList) {
-        List<String> scripts = isAutorunList ? autorunScripts : allScripts;
-        String title = isAutorunList ? "Autorun" : "Available";
-
-        context.fill(x, y, x + width, y + 24, adjustBrightness(theme.getSidebarBackground(), 5));
-        context.drawString(font, Component.literal(title), x + 8, y + 8, theme.getPrimaryText(), false);
-        context.fill(x, y + 23, x + width, y + 24, theme.getPrimaryAccent() & 0x44FFFFFF);
-
-        int listY = y + 24;
-        int listHeight = height - 24;
-
-        if (scripts.isEmpty()) {
-            String message = "Empty";
-            int textWidth = font.width(message);
-            context.drawString(font, Component.literal(message), x + (width - textWidth) / 2,
-                    listY + listHeight / 2, theme.getMutedText(), false);
+        if (autorunScripts.isEmpty()) {
+            String message = "No autorun scripts configured";
+            context.drawString(font, Component.literal(message),
+                    listX + (listWidth - font.width(message)) / 2, listY + listHeight / 2 - 4, theme.getMutedText(), false);
             return;
         }
 
-        if (isAutorunList) {
-            hoveredAutorunIndex = -1;
-        } else {
-            hoveredAvailableIndex = -1;
-        }
+        hoveredAutorunIndex = -1;
+        hoveredAutorunButton = 0;
 
-        int visibleRows = listHeight / ROW_HEIGHT;
+        int maxScroll = Math.max(0, autorunScripts.size() * ROW_HEIGHT - listHeight);
+        autorunScrollY = Math.max(0, Math.min(maxScroll, autorunScrollY));
+
         int startIndex = autorunScrollY / ROW_HEIGHT;
-        int endIndex = Math.min(startIndex + visibleRows + 1, scripts.size());
+        int visibleRows = listHeight / ROW_HEIGHT + 1;
+        int endIndex = Math.min(startIndex + visibleRows, autorunScripts.size());
 
         for (int i = startIndex; i < endIndex; i++) {
-            String script = scripts.get(i);
+            String script = autorunScripts.get(i);
             int rowY = listY + (i * ROW_HEIGHT) - autorunScrollY;
+            if (rowY + ROW_HEIGHT < listY || rowY > listY + listHeight) continue;
 
-            if (rowY + ROW_HEIGHT < listY || rowY > listY + listHeight)
-                continue;
-
-            if (mouseX >= x && mouseX < x + width && mouseY >= rowY && mouseY < rowY + ROW_HEIGHT) {
-                if (isAutorunList) {
-                    hoveredAutorunIndex = i;
-                } else {
-                    hoveredAvailableIndex = i;
-                }
+            boolean rowHovered = mouseX >= listX && mouseX < listX + listWidth
+                    && mouseY >= rowY && mouseY < rowY + ROW_HEIGHT;
+            if (rowHovered) hoveredAutorunIndex = i;
+            if (rowHovered || i % 2 == 1) {
+                context.fill(listX, rowY, listX + listWidth, rowY + ROW_HEIGHT - 1,
+                        rowHovered ? theme.getHover() : 0x11FFFFFF);
             }
 
-            boolean isHovered = (isAutorunList && hoveredAutorunIndex == i) ||
-                    (!isAutorunList && hoveredAvailableIndex == i);
-            boolean isSelected = (isAutorunList && selectedAutorunIndex == i) ||
-                    (!isAutorunList && selectedAvailableIndex == i);
+            // Per-row actions, right aligned; the name column is clipped to make room.
+            int removeX = listX + listWidth - ROW_BUTTON_WIDTH - 8;
+            int runX = removeX - ROW_BUTTON_WIDTH - 6;
+            int btnY = rowY + (ROW_HEIGHT - 20) / 2;
 
-            if (isSelected) {
-                context.fill(x + 2, rowY + 2, x + width - 2, rowY + ROW_HEIGHT - 2, theme.getPrimaryAccent() & 0x66FFFFFF);
-            } else if (isHovered) {
-                context.fill(x + 2, rowY + 2, x + width - 2, rowY + ROW_HEIGHT - 2, theme.getHover());
-            }
+            boolean runHovered = mouseX >= runX && mouseX < runX + ROW_BUTTON_WIDTH
+                    && mouseY >= btnY && mouseY < btnY + 20;
+            boolean removeHovered = mouseX >= removeX && mouseX < removeX + ROW_BUTTON_WIDTH
+                    && mouseY >= btnY && mouseY < btnY + 20;
+            if (runHovered) hoveredAutorunButton = 1;
+            if (removeHovered) hoveredAutorunButton = 2;
+
+            renderSmallButton(context, "Run", runX, btnY, ROW_BUTTON_WIDTH, 20,
+                    runHovered ? 0xFF55FF55 : 0xFF2E7D32);
+            renderSmallButton(context, "Remove", removeX, btnY, ROW_BUTTON_WIDTH, 20,
+                    removeHovered ? 0xFFFF4444 : 0xFF7F2A2A);
 
             String displayName = script;
-            if (displayName.length() > 20) {
-                displayName = displayName.substring(0, 17) + "...";
+            int nameWidth = runX - listX - 16;
+            if (font.width(displayName) > nameWidth) {
+                while (displayName.length() > 3 && font.width(displayName + "...") > nameWidth) {
+                    displayName = displayName.substring(0, displayName.length() - 1);
+                }
+                displayName += "...";
             }
-            context.drawString(font, Component.literal(displayName), x + 8, rowY + 14, theme.getPrimaryText(), false);
+            context.drawString(font, Component.literal(displayName), listX + 10, rowY + 14, theme.getPrimaryText(), false);
         }
+
+        if (autorunScripts.size() * ROW_HEIGHT > listHeight) {
+            int totalHeight = autorunScripts.size() * ROW_HEIGHT;
+            int scrollbarHeight = Math.max(20, (listHeight * listHeight) / totalHeight);
+            int scrollbarY = listY + (autorunScrollY * (listHeight - scrollbarHeight)) / Math.max(1, totalHeight - listHeight);
+            context.fill(listX + listWidth - 4, listY, listX + listWidth - 1, listY + listHeight, 0x22FFFFFF);
+            context.fill(listX + listWidth - 4, scrollbarY, listX + listWidth - 1, scrollbarY + scrollbarHeight, theme.getPrimaryAccent());
+        }
+    }
+
+    private void renderSmallButton(GuiGraphics context, String text, int x, int y, int w, int h, int color) {
+        context.fill(x, y, x + w, y + h, color);
+        int textWidth = font.width(text);
+        context.drawString(font, Component.literal(text), x + (w - textWidth) / 2, y + (h - 8) / 2, 0xFFFFFFFF, false);
     }
 
     private boolean handleAutorunClick(double mouseX, double mouseY, int dx, int dy) {
         int panelHeight = getDialogHeight() - HEADER_HEIGHT - TAB_HEIGHT - FOOTER_HEIGHT;
         int panelWidth = getDialogWidth() - 16;
         int panelX = dx + 8;
-        int leftWidth = (panelWidth - 20) / 2;
-        int rightWidth = panelWidth - leftWidth - 20;
-        int rightX = panelX + leftWidth + 20;
-        int centerX = panelX + leftWidth + 4;
-        int centerY = dy + panelHeight / 2 - 20;
 
-        int listY = dy + 24;
-        int listHeight = panelHeight - 24;
-
-        long currentTime = System.currentTimeMillis();
-
-        if (mouseX >= panelX && mouseX < panelX + leftWidth &&
-                mouseY >= listY && mouseY < listY + listHeight) {
-            int relativeY = (int) mouseY - listY + autorunScrollY;
-            int index = relativeY / ROW_HEIGHT;
-            if (index >= 0 && index < autorunScripts.size()) {
-                if (lastClickWasAutorun && lastClickedIndex == index &&
-                        currentTime - lastClickTime < 400) {
-                    String script = autorunScripts.get(index);
-                    KashubConfig config = KashubConfig.getInstance();
-                    config.autorunScripts.remove(script);
-                    config.save();
-                    refreshAutorunData();
-                    lastClickTime = 0;
-                } else {
-                    selectedAutorunIndex = index;
-                    lastClickTime = currentTime;
-                    lastClickedIndex = index;
-                    lastClickWasAutorun = true;
-                }
-                return true;
-            }
+        int addWidth = 110;
+        int addX = panelX + panelWidth - addWidth - 10;
+        int addY = dy + 5;
+        if (mouseX >= addX && mouseX < addX + addWidth && mouseY >= addY && mouseY < addY + 20) {
+            openAddScriptPicker();
+            return true;
         }
 
-        if (mouseX >= rightX && mouseX < rightX + rightWidth &&
-                mouseY >= listY && mouseY < listY + listHeight) {
-            int relativeY = (int) mouseY - listY + autorunScrollY;
-            int index = relativeY / ROW_HEIGHT;
-            if (index >= 0 && index < allScripts.size()) {
-                if (!lastClickWasAutorun && lastClickedIndex == index &&
-                        currentTime - lastClickTime < 400) {
-                    String script = allScripts.get(index);
-                    KashubConfig config = KashubConfig.getInstance();
-                    if (!config.autorunScripts.contains(script)) {
-                        config.autorunScripts.add(script);
-                        config.save();
-                        refreshAutorunData();
-                    }
-                    lastClickTime = 0;
-                } else {
-                    selectedAvailableIndex = index;
-                    lastClickTime = currentTime;
-                    lastClickedIndex = index;
-                    lastClickWasAutorun = false;
-                }
-                return true;
-            }
+        int listX = panelX + 6;
+        int listY = dy + AUTORUN_HEADER_HEIGHT;
+        int listWidth = panelWidth - 12;
+        int listHeight = panelHeight - AUTORUN_HEADER_HEIGHT - 6;
+
+        if (mouseX < listX || mouseX >= listX + listWidth || mouseY < listY || mouseY >= listY + listHeight) {
+            return false;
         }
 
-        if (mouseX >= centerX && mouseX < centerX + 32 &&
-                mouseY >= centerY && mouseY < centerY + 24) {
-            int indexToAdd = selectedAvailableIndex >= 0 ? selectedAvailableIndex : hoveredAvailableIndex;
-            if (indexToAdd >= 0 && indexToAdd < allScripts.size()) {
-                String script = allScripts.get(indexToAdd);
-                KashubConfig config = KashubConfig.getInstance();
-                if (!config.autorunScripts.contains(script)) {
-                    config.autorunScripts.add(script);
-                    config.save();
-                    refreshAutorunData();
-                }
-                return true;
-            }
+        int relativeY = (int) mouseY - listY + autorunScrollY;
+        int index = relativeY / ROW_HEIGHT;
+        if (index < 0 || index >= autorunScripts.size()) return true;
+
+        int rowY = listY + (index * ROW_HEIGHT) - autorunScrollY;
+        int removeX = listX + listWidth - ROW_BUTTON_WIDTH - 8;
+        int runX = removeX - ROW_BUTTON_WIDTH - 6;
+        int btnY = rowY + (ROW_HEIGHT - 20) / 2;
+        String script = autorunScripts.get(index);
+
+        if (mouseX >= runX && mouseX < runX + ROW_BUTTON_WIDTH && mouseY >= btnY && mouseY < btnY + 20) {
+            TaskManager.getInstance().startScriptFromFile(script);
+            return true;
         }
 
-        if (mouseX >= centerX && mouseX < centerX + 32 &&
-                mouseY >= centerY + 28 && mouseY < centerY + 52) {
-            int indexToRemove = selectedAutorunIndex >= 0 ? selectedAutorunIndex : hoveredAutorunIndex;
-            if (indexToRemove >= 0 && indexToRemove < autorunScripts.size()) {
-                String script = autorunScripts.get(indexToRemove);
-                KashubConfig config = KashubConfig.getInstance();
-                config.autorunScripts.remove(script);
-                config.save();
-                refreshAutorunData();
-                return true;
-            }
+        if (mouseX >= removeX && mouseX < removeX + ROW_BUTTON_WIDTH && mouseY >= btnY && mouseY < btnY + 20) {
+            KashubConfig config = KashubConfig.getInstance();
+            config.autorunScripts.remove(script);
+            config.save();
+            refreshAutorunData();
+            return true;
         }
-        return false;
+
+        return true;
     }
+
+    /**
+     * Modal-free picker: lists every script that is not yet in the autorun list.
+     */
+    private void openAddScriptPicker() {
+        refreshAutorunData();
+        List<String> candidates = new ArrayList<>(allScripts);
+        if (candidates.isEmpty()) {
+            ScriptLogger.getInstance().warn("No scripts available to add to autorun.");
+            return;
+        }
+
+        Screen parentScreen = this;
+        var theme = ThemeManager.getCurrentTheme();
+        kasperstudios.khgui.api.dialogs.DialogBuilder builder =
+                new kasperstudios.khgui.api.dialogs.DialogBuilder(parentScreen, theme);
+        builder.setTitle("Add Autorun Script");
+        builder.addElement(new kasperstudios.khgui.api.dialogs.elements.DialogListElement(candidates, selected -> {
+            KashubConfig config = KashubConfig.getInstance();
+            if (!config.autorunScripts.contains(selected)) {
+                config.autorunScripts.add(selected);
+                config.autorunEnabled = true;
+                config.save();
+            }
+            refreshAutorunData();
+            Minecraft.getInstance().setScreen(parentScreen);
+        }));
+        builder.addButton("Cancel", theme.getBorder(), () -> Minecraft.getInstance().setScreen(parentScreen));
+        Minecraft.getInstance().setScreen(builder.build());
+    }
+
 
     private int adjustBrightness(int color, int amount) {
         int a = (color >> 24) & 0xFF;

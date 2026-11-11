@@ -2,6 +2,16 @@
 
 All notable changes to Kashub will be documented in this file.
 
+## [Unreleased]
+
+### 🪟 Editor Tabs — KHGui 1.0.11
+- **Tab-bar geometry unified** — new `TabBarLayout` owns tab widths, label ellipsis, close glyph and close hitbox; rendering, clicking, scrolling and clamping all read the same rects. Fixes the close `x` drifting onto the filename once the strip overflowed (from the 5th tab on).
+- **Overflow now scrolls** — the strip reserves real toolbar space, shrinks tabs to a 64px minimum, then scrolls horizontally (mouse wheel over the tab bar) with a slim accent scrollbar; tabs are scissored so they can never paint over the toolbar buttons.
+- **Close button works** — a 16px hitbox around the 12px glyph means clicking `x` closes instead of re-focusing the tab.
+- **Phantom dirty flag removed** — `getContent()` no longer fabricates `"\n"` for empty files, so freshly opened files stop showing the `• ` marker and stop refusing to close.
+- **No more content bleeding** — tab switches/closes persist the buffer into the tab it belongs to (`lastTabIndex`) and funnel through one `syncFromContext()`, so reopening the editor no longer duplicates one script's text into every tab.
+- **Selection preserved on close** — closing a tab left of the active one decrements the index instead of jumping to another file.
+
 ## [v1.0.0-FSR] - 2026-10-28
 
 ### 🧪 Pre-Release Snapshot / FSR Preview

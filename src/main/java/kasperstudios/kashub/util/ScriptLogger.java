@@ -59,9 +59,18 @@ public class ScriptLogger {
     }
 
     public void log(LogLevel level, String message, String scriptName) {
-        KashubConfig config = KashubConfig.getInstance();
+        // Config access can fail when Minecraft is not available (unit tests, headless tools) or
+        // during early startup. Logging must degrade to defaults instead of throwing: callers log
+        // from inside catch blocks, so an exception here would mask the original error.
+        KashubConfig config = null;
+        try {
+            config = KashubConfig.getInstance();
+        } catch (Throwable ignored) {
+            // fall through to defaults below
+        }
 
-        if (!config.enableLogging)
+        boolean enabled = (config == null) || config.enableLogging;
+        if (!enabled)
             return;
 
         LogLevel configLevel;
@@ -77,7 +86,7 @@ public class ScriptLogger {
         LocalDateTime now = LocalDateTime.now();
         LogEntry entry = new LogEntry(now, level, message, scriptName);
 
-        if (config.logToTerminal) {
+        if (config == null || config.logToTerminal) {
             synchronized (logBuffer) {
                 logBuffer.add(entry);
                 if (logBuffer.size() > MAX_BUFFER_SIZE) {
@@ -86,11 +95,11 @@ public class ScriptLogger {
             }
         }
 
-        if (config.logToFile) {
+        if (config == null || config.logToFile) {
             writeToFile(entry);
         }
 
-        if (config.logToChat) {
+        if (config != null && config.logToChat) {
             sendToChat(entry);
         }
 

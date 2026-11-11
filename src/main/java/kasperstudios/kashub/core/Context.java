@@ -112,11 +112,17 @@ public class Context {
         return parent;
     }
 
+    /**
+     * Clears the per-statement control flow flags.
+     *
+     * <p>Deliberately does NOT clear {@link #shouldStop}: cancellation is a sticky request for the
+     * whole run. Clearing it here re-armed a script that the user had already stopped, which is the
+     * classic "stop works, then commands start running again" bug.
+     */
     public void resetFlowFlags() {
         shouldBreak = false;
         shouldContinue = false;
         shouldReturn = false;
-        shouldStop = false;
         returnValue = Value.NULL;
     }
 

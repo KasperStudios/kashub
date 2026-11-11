@@ -51,8 +51,12 @@ public class DiscordRichPresence {
             client.setListener(new DiscordListener());
             client.connect();
             initialized = true;
-        } catch (Exception e) {
-            Kashub.LOGGER.error("Failed to initialize Discord RPC: " + e.getMessage());
+        } catch (Exception | LinkageError e) {
+            // NoClassDefFoundError/UnsatisfiedLinkError are Errors, not Exceptions: when a
+            // dependency is missing (or Discord isn't installed) they escaped this handler and
+            // killed the whole client at the 'client' entrypoint. Rich Presence is optional —
+            // it must never be on the critical path.
+            Kashub.LOGGER.error("Failed to initialize Discord RPC: " + e);
             connected = false;
             initialized = false;
         }

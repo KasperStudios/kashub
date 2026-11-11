@@ -71,6 +71,9 @@ public class GlobalEventHooks {
         List<GlobalHook> hooks = globalHooks.get(eventName);
         if (hooks != null) {
             hooks.removeIf(h -> h.name.equals(hookName));
+            // Also drop the EventManager registration owned by this hook. Without this the hook kept
+            // firing after being unregistered, because only the local list was cleaned.
+            EventManager.getInstance().unregisterEventScript(eventName, "global:" + hookName);
             ScriptLogger.getInstance().info("Unregistered global hook '" + hookName + "'");
         }
     }

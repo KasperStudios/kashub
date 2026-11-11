@@ -23,6 +23,12 @@ public class TaskManager {
     private final AtomicInteger nextId = new AtomicInteger(1);
     private boolean enabled = true;
 
+    /**
+     * Terminated tasks are kept in the list only briefly so the Task Manager stays a
+     * view of active processes instead of an ever-growing historical log.
+     */
+    private static final long FINISHED_RETENTION_MS = 20_000L;
+
     private TaskManager() {
     }
 
@@ -132,8 +138,8 @@ public class TaskManager {
                 }
             }
 
-            if (task.getState() == State.STOPPED &&
-                    System.currentTimeMillis() - task.getLastTickTime() > 300000) {
+            if (task.isFinished() &&
+                    System.currentTimeMillis() - task.getLastTickTime() > FINISHED_RETENTION_MS) {
 
                 if (KashubConfig.getInstance().hotReload && task.getType() == Type.USER) {
                     ScriptFileWatcher.getInstance().unregisterScript(task.getName());

@@ -21,13 +21,25 @@ public class ValidateEndpoint {
     private static final Pattern ELSE_PATTERN = Pattern.compile("^\\s*\\}?\\s*else\\s*\\{?\\s*$");
     private static final Pattern ELSE_IF_PATTERN = Pattern.compile("^\\s*\\}?\\s*else\\s+if\\s+.+\\s*\\{\\s*$");
     private static final Pattern CLOSE_BRACE = Pattern.compile("^\\s*\\}\\s*$");
+    private static final Pattern EVENT_PATTERN = Pattern.compile("^\\s*onEvent\\s+[A-Za-z_][A-Za-z0-9_]*\\s*\\{?\\s*$");
     private static final Pattern COMMENT_PATTERN = Pattern.compile("^\\s*//.*$");
     private static final Pattern BLOCK_COMMENT_START = Pattern.compile("/\\*");
     private static final Pattern BLOCK_COMMENT_END = Pattern.compile("\\*/");
     
     // Known object names from V2 API
+    /**
+     * Objects the interpreter injects into every root context. Keep this in sync with
+     * {@code Interpreter.execute}: anything missing here is reported as "Unknown object", which
+     * made the validator reject perfectly valid scripts (e.g. {@code System.print}).
+     */
     private static final Set<String> KNOWN_OBJECTS = new HashSet<>(Arrays.asList(
-        "player", "inventory", "world", "scanner", "vision", "game"
+        "player", "inventory", "world", "scanner", "vision", "game",
+        "system", "terminal", "vfs", "math", "tag"
+    ));
+
+    /** Global functions injected by {@code Interpreter.execute}. */
+    private static final Set<String> KNOWN_FUNCTIONS = new HashSet<>(Arrays.asList(
+        "print", "chat", "wait", "time", "random"
     ));
 
     public static void handle(HttpExchange exchange, Gson gson) {
@@ -136,12 +148,20 @@ public class ValidateEndpoint {
                 LOOP_PATTERN.matcher(trimmed).matches() ||
                 ELSE_PATTERN.matcher(trimmed).matches() ||
                 ELSE_IF_PATTERN.matcher(trimmed).matches() ||
+                EVENT_PATTERN.matcher(trimmed).matches() ||
                 CLOSE_BRACE.matcher(trimmed).matches()) {
                 continue;
             }
 
-            // Variable assignment (including object method results)
-            if (trimmed.matches("^[a-zA-Z_$][a-zA-Z0-9_]*\\s*=\\s*.+$")) {
+            // Assignment, including compound forms (x += 1, x -= 1, ...) and object writes
+            // (player.x = 1). The old pattern only matched a bare "name = ...", so every
+            // "x += 1" was reported as "Unknown command: x".
+            if (trimmed.matches("^[a-zA-Z_$][a-zA-Z0-9_.]*\\s*(?:[-+*/%])?=\\s*[^=].*$")) {
+                continue;
+            }
+
+            // Postfix/prefix increment and decrement statements.
+            if (trimmed.matches("^(?:[a-zA-Z_$][a-zA-Z0-9_.]*(?:\\+\\+|--)|(?:\\+\\+|--)[a-zA-Z_$][a-zA-Z0-9_.]*)$")) {
                 continue;
             }
 
@@ -175,7 +195,7 @@ public class ValidateEndpoint {
 
                 if (trimmed.matches("^[a-zA-Z_][a-zA-Z0-9_]*\\s*\\(.*\\)\\s*$")) {
                     String funcName = trimmed.split("\\(")[0].trim();
-                    if (!declaredFunctions.contains(funcName)) {
+                    if (!declaredFunctions.contains(funcName) && !KNOWN_FUNCTIONS.contains(funcName)) {
                         errors.add(new ValidationError(lineNum, 0, "Unknown function: " + funcName, "warning"));
                     }
                 } else {

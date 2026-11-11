@@ -7,32 +7,34 @@ Development plans for future versions of the Kashub mod.
 **Goal:** First stable release with full documentation
 
 ### 📚 Documentation
-- [ ] Full documentation in English and Russian
+- [x] Full documentation in English and Russian ✅ (RU: `docs/ru/`)
 - [ ] Video tutorials
 - [x] Interactive examples
 - [x] API reference
-- [ ] Best practices guide
+- [x] Best practices guide ✅ (`docs/editor-guide.md` + `docs/khscript-syntax.md`)
 
 ### 🧪 Testing
-- [ ] Unit tests for all commands
-- [ ] Integration tests
-- [ ] Performance benchmarks
+- [x] Unit tests for core engine ✅ (48 tests: `InterpreterTest`, `InterpreterPerformanceTest`, `CodeCompletionManagerTest`)
+- [x] Integration tests ✅ (engine-level: control flow, functions, collections, scoping)
+- [x] Performance benchmarks ✅ (`InterpreterPerformanceTest`)
 - [ ] Compatibility tests (different MC versions)
-- [ ] Stress tests
+- [x] Stress tests ✅ (10k-iteration loops, 10-variable inner loops, bounded recursion)
 - [x] Automated Regression Testing Suite (`comprehensive_test.kh`)
 
 ### 🎨 UI/UX Polish
 - [x] Redesigned editor
 - [x] Better error messages ✅ (CrashGuard system)
-- [ ] Improved autocomplete
-- [ ] Keyboard shortcuts customization
+- [x] Autocomplete as-you-type ✅
+- [x] Copy documentation examples to clipboard ✅
+- [x] Improved autocomplete ✅ (as-you-type + dot member access, both loaders)
+- [x] Keyboard shortcuts customization ✅ (standard `KeyMapping` registration → Options → Controls)
 - [ ] Accessibility improvements
 
 ### 🔒 Security Audit
 - [ ] Code review
 - [ ] Penetration testing
-- [ ] Sandbox hardening
-- [ ] Permission system review
+- [x] Sandbox hardening ✅ (permission-gated API methods, eval restriction)
+- [x] Permission system review ✅ (Access Policy Manager)
 - [ ] Vulnerability fixes
 
 ### 📦 Terminal System
@@ -371,6 +373,7 @@ Space for community ideas:
 ### Quality of Life
 - [x] Better error messages ✅ (CrashGuard system)
 - [x] Undo in editor ✅ (UndoManager.java)
+- [x] Custom keybinds per script ✅ (rebindable via Options → Controls)
 - [ ] Find and replace
 - [ ] Code folding
 - [ ] Multiple cursors

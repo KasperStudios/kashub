@@ -264,25 +264,7 @@ public class KashubEditorContext implements IEditorContext, IConsoleProvider, IH
 
         fileItems.add(new IMenuItem() {
             @Override public String getLabel() { return "Open..."; }
-            @Override public void onClick() {
-                Screen parent = Minecraft.getInstance().screen;
-                var theme = ThemeManager.getCurrentTheme();
-                DialogBuilder builder = new DialogBuilder(parent, theme);
-                builder.setTitle("Open File");
-                
-                List<String> files = ScriptManager.getUserScripts();
-                if (files.isEmpty()) {
-                    builder.addElement(new kasperstudios.khgui.api.dialogs.elements.DialogTextElement("No user scripts found.", theme.getPrimaryText(), false));
-                } else {
-                    builder.addElement(new kasperstudios.khgui.api.dialogs.elements.DialogListElement(files, selectedFile -> {
-                        openFile(selectedFile);
-                        Minecraft.getInstance().setScreen(parent);
-                    }));
-                }
-                
-                builder.addButton("Cancel", theme.getBorder(), () -> Minecraft.getInstance().setScreen(parent));
-                Minecraft.getInstance().setScreen(builder.build());
-            }
+            @Override public void onClick() { showOpenFileDialog(""); }
         });
 
         fileItems.add(new IMenuItem() {
@@ -526,9 +508,11 @@ public class KashubEditorContext implements IEditorContext, IConsoleProvider, IH
     public String getContent() {
         List<String> tabs = getOpenTabs();
         int idx = getActiveTabIndex();
-        if (idx < 0 || idx >= tabs.size()) return "\n";
+        if (idx < 0 || idx >= tabs.size()) return "";
         String content = openFiles.getOrDefault(tabs.get(idx), "");
-        return (content == null || content.isEmpty()) ? "\n" : content;
+        // Never invent a newline here: updateContent() compares this string against the
+        // editor buffer, and a phantom "\n" is what used to mark fresh files as dirty.
+        return content == null ? "" : content;
     }
 
     @Override
@@ -597,9 +581,15 @@ public class KashubEditorContext implements IEditorContext, IConsoleProvider, IH
                 return;
             }
             openFiles.remove(fileName);
+            dirtyFiles.remove(fileName);
+            // Tabs to the left of the active one no longer exist - keep the same file selected.
+            if (index < activeTabIndex) {
+                activeTabIndex--;
+            }
             if (activeTabIndex >= openFiles.size()) {
                 activeTabIndex = Math.max(0, openFiles.size() - 1);
             }
+            if (activeTabIndex < 0) activeTabIndex = 0;
             saveSession();
         }
         if (openFiles.isEmpty()) {
@@ -608,6 +598,73 @@ public class KashubEditorContext implements IEditorContext, IConsoleProvider, IH
     }
 
     // --- Multi-tab helpers ---
+
+    /**
+     * Opens a VFS browser for the File > Open... action.
+     *
+     * <p>The previous implementation listed only legacy user scripts, which made the action
+     * redundant with the sidebar and unable to reach anything mounted under {@code /mnt/}
+     * (for example a ComputerCraft filesystem). This walks the real Virtual File System,
+     * one directory at a time, showing directories and {@code .kh} files.
+     *
+     * @param dir VFS directory to list; empty means the current terminal directory.
+     */
+    private void showOpenFileDialog(String dir) {
+        Screen parent = Minecraft.getInstance().screen;
+        var theme = ThemeManager.getCurrentTheme();
+        DialogBuilder builder = new DialogBuilder(parent, theme);
+
+        VirtualFileSystem vfs = VirtualFileSystem.getInstance();
+        String currentDir = kasperstudios.kashub.core.TerminalManager.getInstance().getCurrentDir();
+        String listedDir = (dir == null || dir.isEmpty()) ? currentDir : dir;
+        builder.setTitle("Open File  " + listedDir);
+
+        // Parents first, so the list is easy to navigate with the existing list widget.
+        List<String> entries = new ArrayList<>();
+        java.util.Map<String, Boolean> isDir = new java.util.HashMap<>();
+        if (!listedDir.equals("/") && !listedDir.isEmpty()) {
+            entries.add("..");
+            isDir.put("..", true);
+        }
+
+        List<VirtualFileSystem.VfsNode> nodes = vfs.list(listedDir, currentDir);
+        nodes.sort((a, b) -> {
+            if (a.isDirectory != b.isDirectory) return a.isDirectory ? -1 : 1;
+            return a.name.compareToIgnoreCase(b.name);
+        });
+        for (VirtualFileSystem.VfsNode node : nodes) {
+            if (!node.isDirectory && !node.name.toLowerCase().endsWith(".kh")) continue;
+            String label = node.isDirectory ? node.name + "/" : node.name;
+            entries.add(label);
+            isDir.put(label, node.isDirectory);
+        }
+
+        if (entries.isEmpty()) {
+            builder.addElement(new kasperstudios.khgui.api.dialogs.elements.DialogTextElement(
+                    "No folders or .kh scripts here.", theme.getPrimaryText(), false));
+        } else {
+            builder.addElement(new kasperstudios.khgui.api.dialogs.elements.DialogListElement(entries, selected -> {
+                if (isDir.getOrDefault(selected, false)) {
+                    String next;
+                    if (selected.equals("..")) {
+                        int slash = listedDir.lastIndexOf('/');
+                        next = slash <= 0 ? "/" : listedDir.substring(0, slash);
+                    } else {
+                        next = (listedDir.endsWith("/") ? listedDir : listedDir + "/")
+                                + selected.substring(0, selected.length() - 1);
+                    }
+                    showOpenFileDialog(next);
+                } else {
+                    String path = (listedDir.endsWith("/") ? listedDir : listedDir + "/") + selected;
+                    openFile(path);
+                    Minecraft.getInstance().setScreen(parent);
+                }
+            }));
+        }
+
+        builder.addButton("Cancel", theme.getBorder(), () -> Minecraft.getInstance().setScreen(parent));
+        Minecraft.getInstance().setScreen(builder.build());
+    }
 
     public void openFile(String fileName) {
         if (fileName.equals("Untitled")) {
@@ -675,7 +732,6 @@ public class KashubEditorContext implements IEditorContext, IConsoleProvider, IH
         }
 
         if (loadedContent != null) {
-            if (loadedContent.isEmpty()) loadedContent = "\n";
             openFiles.put(virtualName, loadedContent);
             activeTabIndex = openFiles.size() - 1;
             saveSession();

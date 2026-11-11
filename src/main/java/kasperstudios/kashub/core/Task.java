@@ -22,11 +22,12 @@ public class Task {
     private final String name;
     private final String code;
     private final Set<String> tags;
-    private final long startTime;
+    private long startTime;
     private final Type type;
 
     private State state;
     private long lastTickTime;
+    private long endTime = 0L;
     private String lastError;
     private int priority;
     private int executedCommands;
@@ -72,6 +73,7 @@ public class Task {
 
             if (thread != null && !thread.isAlive()) {
                 if (state != State.ERROR && state != State.STOPPED) {
+                    markFinished();
                     state = State.STOPPED;
                     ScriptLogger.getInstance().info("Task " + id + " (" + name + ") finished execution");
                 }
@@ -88,6 +90,10 @@ public class Task {
         state = State.RUNNING;
         lastError = null;
         executedCommands = 0;
+        // A restart starts a new lifetime: reset the clock and unfreeze the uptime.
+        startTime = System.currentTimeMillis();
+        lastTickTime = startTime;
+        endTime = 0L;
 
         thread = new Thread(this::execute, "Kashub-Task-" + id);
         thread.setDaemon(true);
@@ -113,10 +119,12 @@ public class Task {
             Interpreter.executeBlock(lines, context);
 
             if (!isStopped.get()) {
+                markFinished();
                 state = State.STOPPED;
                 broadcastStateChange();
             }
         } catch (Exception e) {
+            markFinished();
             state = State.ERROR;
             lastError = e.getMessage();
             ScriptLogger.getInstance().error("Task " + id + " (" + name + ") error: " + e.getMessage());
@@ -150,6 +158,7 @@ public class Task {
 
     public void stop() {
         isStopped.set(true);
+        markFinished();
         state = State.STOPPED;
         broadcastStateChange();
 
@@ -250,7 +259,27 @@ public class Task {
     }
 
     public long getUptime() {
-        return System.currentTimeMillis() - startTime;
+        // Frozen once the task leaves the RUNNING/PAUSED state, otherwise the timer
+        // keeps counting forever for terminated processes.
+        long reference = (endTime > 0L) ? endTime : System.currentTimeMillis();
+        return Math.max(0L, reference - startTime);
+    }
+
+    /**
+     * Freezes the uptime counter. Must be called whenever the task terminates
+     * (natural finish, explicit stop, error) so the UI reports a final duration.
+     */
+    private void markFinished() {
+        if (endTime == 0L) {
+            endTime = System.currentTimeMillis();
+        }
+    }
+
+    /**
+     * @return true once the task has terminated and no longer runs.
+     */
+    public boolean isFinished() {
+        return state == State.STOPPED || state == State.ERROR;
     }
 
     public String getUptimeFormatted() {

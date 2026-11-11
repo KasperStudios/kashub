@@ -13,6 +13,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.CopyOnWriteArrayList;
 
 public class EventManager {
     private static final String EVENT_ON_TICK = "onTick";
@@ -24,10 +25,17 @@ public class EventManager {
     private static EventManager instance;
 
     private final Map<String, List<EventHandler>> handlers = new ConcurrentHashMap<>();
-    private final Map<String, String> eventScripts = new ConcurrentHashMap<>();
 
-    // v0.9.0: Track which script owns which event for proper isolation
-    private final Map<String, String> eventOwners = new ConcurrentHashMap<>();
+    /**
+     * Registrations per event. A single event may be handled by several scripts (a player script
+     * plus a modpack/global hook), so this is a list rather than a single slot: the old
+     * {@code Map<String, String>} silently let the second registration overwrite the first.
+     */
+    private final Map<String, List<Registration>> registrations = new ConcurrentHashMap<>();
+
+    /** One script registered for an event, identified by its owner so it can be removed alone. */
+    private record Registration(String owner, String code) {
+    }
 
     private static final Set<String> IMPLEMENTED_EVENTS = Set.of(
             EVENT_ON_TICK,
@@ -54,6 +62,7 @@ public class EventManager {
     private float lastHealth = 20.0f;
     private int lastFood = 20;
     private int tickCounter = 0;
+    private boolean wasDying = false;
 
     private EventManager() {
         initializeDefaultEvents();
@@ -108,19 +117,31 @@ public class EventManager {
                     "The script will be registered but may not trigger until the event is implemented.");
         }
 
-        eventScripts.put(eventName, scriptCode);
-        if (ownerScriptName != null) {
-            eventOwners.put(eventName, ownerScriptName);
-        }
+        String owner = (ownerScriptName != null) ? ownerScriptName : "anonymous";
+        List<Registration> list = registrations.computeIfAbsent(eventName, k -> new CopyOnWriteArrayList<>());
+        // Re-registering the same owner replaces its entry instead of stacking duplicates on reload.
+        list.removeIf(r -> r.owner().equals(owner));
+        list.add(new Registration(owner, scriptCode));
         kasperstudios.kashub.util.ScriptLogger.getInstance().debug(
                 "EventManager: Registered script for " + eventName +
-                        (ownerScriptName != null ? " (owner: " + ownerScriptName + ")" : "") +
-                        ", total events: " + eventScripts.size());
+                        " (owner: " + owner + "), registrations: " + list.size());
     }
 
+    /** Removes every script registered for this event. */
     public void unregisterEventScript(String eventName) {
-        eventScripts.remove(eventName);
-        eventOwners.remove(eventName);
+        registrations.remove(eventName);
+    }
+
+    /**
+     * Removes only the registration owned by {@code owner}, leaving other scripts on the same event
+     * untouched. Used by script stop/reload and by {@code GlobalEventHooks.unregisterHook} — passing
+     * the event name alone used to wipe every other script's handler for that event.
+     */
+    public void unregisterEventScript(String eventName, String owner) {
+        List<Registration> list = registrations.get(eventName);
+        if (list == null) return;
+        list.removeIf(r -> r.owner().equals(owner));
+        if (list.isEmpty()) registrations.remove(eventName);
     }
 
     public void registerHandler(String eventName, EventHandler handler) {
@@ -148,18 +169,24 @@ public class EventManager {
             }
         }
 
-        String script = eventScripts.get(eventName);
-        if (script != null && !script.isEmpty()) {
-            kasperstudios.kashub.util.ScriptLogger.getInstance().debug(
-                    "Firing event " + eventName + " with script: " + script.substring(0, Math.min(50, script.length()))
-                            + "...");
-            try {
-                // v0.9.0/Ponos: Create temporary execution context for event
-                String ownerName = eventOwners.getOrDefault(eventName, "event_" + eventName);
-                Context eventContext = new Context();
-                eventContext.setVariable("EVENT_OWNER", Value.of(ownerName));
+        List<Registration> list = registrations.get(eventName);
+        if (list == null || list.isEmpty()) {
+            if (eventName.equals(EVENT_ON_TICK)) {
+                kasperstudios.kashub.util.ScriptLogger.getInstance().debug(
+                        "EventManager: onTick fired but no script registered");
+            }
+            return;
+        }
 
-                // Set event variables in context
+        for (Registration registration : list) {
+            String script = registration.code();
+            if (script == null || script.isEmpty()) continue;
+            try {
+                // Each registration gets its own context so one script's variables cannot leak into
+                // another script handling the same event.
+                Context eventContext = new Context();
+                eventContext.setVariable("EVENT_OWNER", Value.of(registration.owner()));
+
                 for (Map.Entry<String, Object> entry : data.entrySet()) {
                     eventContext.setVariable("event_" + entry.getKey(),
                             Value.of(String.valueOf(entry.getValue())));
@@ -170,13 +197,8 @@ public class EventManager {
 
             } catch (Exception e) {
                 kasperstudios.kashub.util.ScriptLogger.getInstance().error(
-                        "Error executing event script for " + eventName + ": " + e.getMessage());
-            }
-        } else {
-            if (eventName.equals(EVENT_ON_TICK)) {
-                kasperstudios.kashub.util.ScriptLogger.getInstance().debug(
-                        "EventManager: onTick fired but no script registered (total scripts: " + eventScripts.size()
-                                + ")");
+                        "Error executing event script for " + eventName +
+                                " (owner: " + registration.owner() + "): " + e.getMessage());
             }
         }
     }
@@ -195,7 +217,8 @@ public class EventManager {
             tickData.put("tick", tickCounter);
             tickData.put("time", System.currentTimeMillis());
             kasperstudios.kashub.util.ScriptLogger.getInstance().debug(
-                    "EventManager.tick(): Firing onTick event, registered scripts: " + eventScripts.size());
+                    "EventManager.tick(): Firing onTick event, registrations: "
+                            + registrations.values().stream().mapToInt(List::size).sum());
             fireEvent(EVENT_ON_TICK, tickData);
         }
 
@@ -225,23 +248,38 @@ public class EventManager {
         }
         lastFood = currentFood;
 
-        if (player.isDeadOrDying()) {
+        // Edge-triggered: the player stays "dead" for several ticks, so firing on the raw boolean
+        // ran onDeath every tick of the death screen instead of once per death.
+        boolean dyingNow = player.isDeadOrDying();
+        if (dyingNow && !wasDying) {
             Map<String, Object> deathData = new HashMap<>();
             deathData.put("position_x", player.getX());
             deathData.put("position_y", player.getY());
             deathData.put("position_z", player.getZ());
             fireEvent(EVENT_ON_DEATH, deathData);
         }
+        wasDying = dyingNow;
     }
 
     public void clear() {
         kasperstudios.kashub.util.ScriptLogger.getInstance().debug(
-                "EventManager: Clearing all events (had " + eventScripts.size() + " scripts)");
+                "EventManager: Clearing all events (had " + registrations.size() + " event types)");
         for (List<EventHandler> handlerList : handlers.values()) {
             handlerList.clear();
         }
-        eventScripts.clear();
-        eventOwners.clear(); // v0.9.0: Clear owner tracking
+        registrations.clear();
+    }
+
+    /** True when at least one script is registered for the event. */
+    public boolean hasRegistrations(String eventName) {
+        List<Registration> list = registrations.get(eventName);
+        return list != null && !list.isEmpty();
+    }
+
+    /** How many scripts currently handle the event; used by tests and diagnostics. */
+    public int getRegistrationCount(String eventName) {
+        List<Registration> list = registrations.get(eventName);
+        return list == null ? 0 : list.size();
     }
 
     public Set<String> getAvailableEvents() {

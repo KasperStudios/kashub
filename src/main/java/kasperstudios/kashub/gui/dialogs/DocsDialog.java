@@ -36,6 +36,34 @@ public class DocsDialog extends Screen {
     private String searchQuery = "";
     private EditBox searchField;
 
+    /**
+     * Clickable "COPY" hotspots for code blocks, rebuilt on every render pass.
+     * Each entry is {x1, y1, x2, y2} plus the snippet text; deriving the rects while painting keeps
+     * hit-testing in sync with what the user actually sees.
+     */
+    private final List<CopyHotspot> copyHotspots = new ArrayList<>();
+
+    private static class CopyHotspot {
+        final int x1, y1, x2, y2;
+        final String code;
+
+        CopyHotspot(int x1, int y1, int x2, int y2, String code) {
+            this.x1 = x1;
+            this.y1 = y1;
+            this.x2 = x2;
+            this.y2 = y2;
+            this.code = code;
+        }
+
+        boolean contains(double mx, double my) {
+            return mx >= x1 && mx < x2 && my >= y1 && my < y2;
+        }
+    }
+
+    /** Clipboard confirmation toast text and its remaining lifetime in ms. */
+    private String copyToast = "";
+    private long copyToastUntil = 0L;
+
     private static final int SIDEBAR_WIDTH = 160;
     private static final int HEADER_HEIGHT = 70;
     private static final int SEARCH_HEIGHT = 24;
@@ -278,6 +306,24 @@ public class DocsDialog extends Screen {
         int lineHeight = 12;
         int y = dy + 14 - scrollY;
         boolean inCodeBlock = false;
+        copyHotspots.clear();
+
+        // "Copy example" affordance: one button per section, pinned to the content header so it
+        // stays reachable regardless of scroll. Copies every fenced code block of the section.
+        String sectionCode = extractCodeBlocks(section);
+        if (!sectionCode.isEmpty()) {
+            String label = (copyToastUntil > System.currentTimeMillis()) ? copyToast : "COPY EXAMPLE";
+            int btnW = font.width(label) + 16;
+            int btnH = 14;
+            int btnX = dx + contentWidth - 20 - btnW;
+            int btnY = dy + 4;
+            boolean hovered = mouseX >= btnX && mouseX < btnX + btnW && mouseY >= btnY && mouseY < btnY + btnH;
+            context.fill(btnX, btnY, btnX + btnW, btnY + btnH,
+                    hovered ? theme.getPrimaryAccent() : (theme.getPrimaryAccent() & 0x66FFFFFF));
+            context.renderOutline(btnX, btnY, btnW, btnH, theme.getPrimaryAccent());
+            context.drawString(font, Component.literal(label), btnX + 8, btnY + 3, 0xFFFFFF, false);
+            copyHotspots.add(new CopyHotspot(btnX, btnY, btnX + btnW, btnY + btnH, sectionCode));
+        }
 
         for (String line : section.lines) {
             int color = theme.getPrimaryText();
@@ -368,6 +414,30 @@ public class DocsDialog extends Screen {
         }
     }
 
+    /**
+     * Collects every fenced code block ({@code ```} delimited) of a section.
+     * Used by the Copy Example action so a single click yields a runnable snippet.
+     */
+    private String extractCodeBlocks(DocSection section) {
+        StringBuilder sb = new StringBuilder();
+        boolean inCode = false;
+        for (String line : section.lines) {
+            if (line.trim().startsWith("```")) {
+                inCode = !inCode;
+                continue;
+            }
+            if (inCode) sb.append(line).append('\n');
+        }
+        return sb.toString().trim();
+    }
+
+    private void copyToClipboard(String text) {
+        Minecraft.getInstance().keyboardHandler.setClipboard(text);
+        int lines = text.isEmpty() ? 0 : text.split("\n", -1).length;
+        copyToast = "COPIED " + lines + (lines == 1 ? " LINE" : " LINES");
+        copyToastUntil = System.currentTimeMillis() + 1500L;
+    }
+
     private int calculateSectionHeight(DocSection section) {
         int contentWidth = getDialogWidth() - SIDEBAR_WIDTH;
         int lineHeight = 12;
@@ -409,6 +479,14 @@ public class DocsDialog extends Screen {
         if (mouseX >= closeX && mouseX < closeX + 24 && mouseY >= closeY && mouseY < closeY + 20) {
             this.onClose();
             return true;
+        }
+
+        // Copy Example button: checked before sidebar/content hit-tests because it sits on top.
+        for (CopyHotspot spot : copyHotspots) {
+            if (spot.contains(mouseX, mouseY)) {
+                copyToClipboard(spot.code);
+                return true;
+            }
         }
 
         int sidebarY = dy + HEADER_HEIGHT;

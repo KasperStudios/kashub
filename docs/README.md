@@ -48,6 +48,10 @@ Welcome to the complete Kashub documentation! This guide will help you master th
 - [Common Patterns](examples/patterns.md) - Reusable code patterns
 - [Best Practices](examples/best-practices.md) - Writing quality scripts
 
+## 🌍 Other Languages
+
+- [Русская документация](ru/README.md) - Russian documentation
+
 ## 🚀 Quick Links
 
 - **Need help?** Join our [Discord Community](https://discord.gg/gFeWtpEKN9)

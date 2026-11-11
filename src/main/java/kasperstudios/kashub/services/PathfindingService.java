@@ -37,11 +37,26 @@ public class PathfindingService {
     private volatile BlockPos targetPos = null;
     private volatile float targetRadius = 1.0f;
     private volatile long currentRequestId = 0;
+    /** True when the active path was produced by the 3D flight fallback. */
+    private volatile boolean flightPath = false;
 
     // Stuck detection
     private Vec3 lastPlayerPos = null;
+    /** Player position at the previous tick, used for segment/ray waypoint passing. */
+    private Vec3 lastTickPlayerPos = null;
     private int stuckTicks = 0;
     private static final int STUCK_THRESHOLD = 40; // 2 seconds
+
+    // Waypoint following
+    /** Squared acceptance radius (0.8 blocks) for a waypoint on foot. */
+    private static final double WAYPOINT_RADIUS_SQ = 0.8 * 0.8;
+    /** Vertical delta at which flight thrust starts/stops (in blocks). */
+    private static final double FLIGHT_VERTICAL_DEADZONE = 0.5;
+    /**
+     * Extra clearance kept above the player's 1.8m body when raycasting flight paths,
+     * so the A* graph cannot connect nodes through a wall the hitbox would hit.
+     */
+    private static final double PLAYER_BODY_HEIGHT = 1.8;
 
     // Configuration
     private boolean avoidDanger = true;
@@ -174,36 +189,67 @@ public class PathfindingService {
         options.isCreative = player.isCreative();
         options.targetRadius = radius;
 
-        CompletableFuture.supplyAsync(() -> findPath(world, start, targetPos, maxIterations, options))
-                .thenAccept(path -> {
+        boolean canFly = player.isCreative() || player.getAbilities().mayfly;
+
+        CompletableFuture.supplyAsync(() -> {
+            // Ground walking/jumping is ALWAYS the primary strategy - even in Creative.
+            // Flight is only a fallback when a valid ground route does not exist.
+            List<BlockPos> groundPath = findPath(world, start, targetPos, maxIterations, options);
+            if (groundPath != null && !groundPath.isEmpty()) {
+                return new PathResult(groundPath, false);
+            }
+
+            if (!canFly) {
+                return null;
+            }
+
+            PathOptions flightOptions = options.copy();
+            flightOptions.allowFlight = true;
+            List<BlockPos> flightResult = findPath(world, start, targetPos, maxIterations, flightOptions);
+            if (flightResult == null || flightResult.isEmpty()) {
+                return null;
+            }
+            return new PathResult(flightResult, true);
+        })
+                .thenAccept(result -> {
                     Minecraft.getInstance().execute(() -> {
                         if (requestId != currentRequestId)
                             return; // Obsolete request
 
-                        if (path == null || path.isEmpty()) {
+                        if (result == null || result.path.isEmpty()) {
                             ScriptLogger.getInstance().error("[Pathfinding] No path found!");
                             isActive = false;
                             return;
                         }
 
-                        LOGGER.debug("Path found with {} nodes", path.size());
+                        LOGGER.debug("Path found with {} nodes (flight: {})", result.path.size(), result.usesFlight);
+                        if (result.usesFlight) {
+                            ScriptLogger.getInstance()
+                                    .info("[Pathfinding] No ground route found - falling back to 3D flight.");
+                        }
 
                         // Cache the path
                         if (pathCache.size() >= CACHE_MAX_SIZE) {
                             cleanExpiredCache();
                         }
-                        pathCache.put(cacheKey, new CachedPath(path));
+                        pathCache.put(cacheKey, new CachedPath(result.path));
 
-                        startPathExecution(path);
+                        startPathExecution(result.path, result.usesFlight);
                     });
                 });
     }
 
     private void startPathExecution(List<BlockPos> path) {
+        startPathExecution(path, false);
+    }
+
+    private void startPathExecution(List<BlockPos> path, boolean usesFlight) {
         currentPath = path;
         pathIndex = 0;
         stuckTicks = 0;
         lastPlayerPos = null;
+        lastTickPlayerPos = null;
+        flightPath = usesFlight;
 
         // Path Smoothing: skip the first point if we're already almost there
         // (prevents turning back to the center of the current block)
@@ -243,6 +289,7 @@ public class PathfindingService {
         }
 
         Vec3 playerPos = player.position();
+        lastTickPlayerPos = lastPlayerPos;
         lastPlayerPos = playerPos;
 
         // Check if close enough to final target (Include Y coordinate!)
@@ -262,6 +309,9 @@ public class PathfindingService {
         // Aggressive line-of-sight path smoothing has been removed to prevent getting stuck on trees.
 
         // Advance waypoints smoothly: if within 0.8 blocks or standing in the block column
+        // High flight velocity can jump clean over a waypoint within one tick, so we also
+        // advance when the segment travelled this tick passed the waypoint bubble
+        // (segment/ray projection instead of a point-in-radius snapshot).
         while (pathIndex < currentPath.size() - 1) {
             BlockPos wp = currentPath.get(pathIndex);
             double wdx = wp.getX() + 0.5 - playerPos.x;
@@ -270,7 +320,10 @@ public class PathfindingService {
             double wDistSq = wdx * wdx + wdz * wdz;
 
             boolean inBlock = player.blockPosition().getX() == wp.getX() && player.blockPosition().getZ() == wp.getZ();
-            if ((wDistSq < 0.64 || inBlock) && Math.abs(wdy) < 1.5) {
+            boolean verticalOk = flightPath ? Math.abs(wdy) < 2.0 : Math.abs(wdy) < 1.5;
+            boolean passed = segmentPassedWaypoint(wp);
+
+            if (((wDistSq < WAYPOINT_RADIUS_SQ || inBlock) && verticalOk) || passed) {
                 pathIndex++;
             } else {
                 break;
@@ -308,6 +361,9 @@ public class PathfindingService {
         player.xRotO = newPitch;
 
         // Movement input - Use KeyBindings to ensure they are processed correctly
+        // Horizontal drive is decided purely by horizontal distance: a large vertical
+        // delta must never force "forward", otherwise the bot zig-zags during pure
+        // ascent/descent instead of climbing in place.
         if (distSq > 0.1) {
             com.kasperstudios.khwrapper.KHClientWrapper.setKeyState("forward", true);
         } else {
@@ -315,15 +371,23 @@ public class PathfindingService {
         }
 
         // Vertical movement (Jumping / Flying)
-        if (player.isCreative()) {
-            if (Math.abs(dy) > 0.5) {
+        // Ground walking/jumping is the default mode; flight is only used when the
+        // path came from the 3D flight fallback.
+        if (flightPath) {
+            if (Math.abs(dy) > FLIGHT_VERTICAL_DEADZONE) {
                 if (!player.getAbilities().flying) player.getAbilities().flying = true;
-                com.kasperstudios.khwrapper.KHClientWrapper.setKeyState("jump", dy > 0.2);
-                com.kasperstudios.khwrapper.KHClientWrapper.setKeyState("sneak", dy < -0.2);
+                com.kasperstudios.khwrapper.KHClientWrapper.setKeyState("jump", dy > FLIGHT_VERTICAL_DEADZONE);
+                com.kasperstudios.khwrapper.KHClientWrapper.setKeyState("sneak", dy < -FLIGHT_VERTICAL_DEADZONE);
             } else {
+                // Keep vertical thrust until the block's collision box is fully cleared:
+                // stopping on the first positive dy leaves the player hanging on the edge.
                 com.kasperstudios.khwrapper.KHClientWrapper.setKeyState("jump", false);
                 com.kasperstudios.khwrapper.KHClientWrapper.setKeyState("sneak", false);
             }
+        } else if (player.isCreative() && player.getAbilities().flying) {
+            // Cycling out of a previous flight leg: descend onto the ground route.
+            com.kasperstudios.khwrapper.KHClientWrapper.setKeyState("sneak", dy < -0.05);
+            com.kasperstudios.khwrapper.KHClientWrapper.setKeyState("jump", false);
         } else {
             // Survival jump logic & Swimming
             boolean inLiquid = player.isInWater() || player.isInLava();
@@ -332,6 +396,7 @@ public class PathfindingService {
             } else {
                 com.kasperstudios.khwrapper.KHClientWrapper.setKeyState("jump", false);
             }
+            com.kasperstudios.khwrapper.KHClientWrapper.setKeyState("sneak", false);
         }
 
         // Sprinting
@@ -351,7 +416,9 @@ public class PathfindingService {
         pathIndex = 0;
         targetPos = null;
         lastPlayerPos = null;
+        lastTickPlayerPos = null;
         stuckTicks = 0;
+        flightPath = false;
 
         // Clear player input using options keys
         Minecraft client = Minecraft.getInstance();
@@ -470,8 +537,8 @@ public class PathfindingService {
                 pos.south().east(), pos.south().west()
         };
 
-        // Creative Flight movement - Direct flight jumps
-        if (options.isCreative) {
+        // Flight fallback movement - direct 3D jumps, only when the ground pass failed
+        if (options.allowFlight) {
             int r = 4;
             for (int dx = -r; dx <= r; dx++) {
                 for (int dy = -r; dy <= r; dy++) {
@@ -670,16 +737,64 @@ public class PathfindingService {
     }
 
     private boolean hasLineOfSight(Level world, BlockPos from, BlockPos to) {
-        int dx = to.getX() - from.getX();
-        int dy = to.getY() - from.getY();
-        int dz = to.getZ() - from.getZ();
-        double dist = Math.sqrt(dx*dx + dy*dy + dz*dz);
-        
-        for (double i = 0.5; i < dist; i += 0.5) {
-            BlockPos check = from.offset((int)(dx * i / dist), (int)(dy * i / dist), (int)(dz * i / dist));
-            if (!world.getBlockState(check).getCollisionShape(world, check).isEmpty()) return false;
+        double dx = to.getX() - from.getX();
+        double dy = to.getY() - from.getY();
+        double dz = to.getZ() - from.getZ();
+        double dist = Math.sqrt(dx * dx + dy * dy + dz * dz);
+        if (dist < 0.001) {
+            return true;
+        }
+
+        // Sample the whole player volume, not a single point: a ray through the centre
+        // would slip past walls and block corners the 1.8m hitbox actually collides with.
+        int steps = Math.max(1, (int) Math.ceil(dist * 2.0)); // ~0.5 block resolution
+        for (int i = 1; i <= steps; i++) {
+            double t = (double) i / steps;
+            double px = from.getX() + dx * t;
+            double py = from.getY() + dy * t;
+            double pz = from.getZ() + dz * t;
+
+            // Feet, waist and head samples of the swept volume
+            for (double yOff : new double[] { 0.1, PLAYER_BODY_HEIGHT * 0.5, PLAYER_BODY_HEIGHT - 0.1 }) {
+                BlockPos check = BlockPos.containing(px, py + yOff, pz);
+                if (!world.getBlockState(check).getCollisionShape(world, check).isEmpty()) {
+                    return false;
+                }
+            }
         }
         return true;
+    }
+
+    /**
+     * Segment/ray projection of the movement performed during the last tick.
+     * Returns true when the player passed through (or over) the waypoint's acceptance
+     * sphere during this tick, even though the point-in-radius snapshot missed it.
+     */
+    private boolean segmentPassedWaypoint(BlockPos wp) {
+        Vec3 prev = lastTickPlayerPos;
+        Vec3 now = lastPlayerPos;
+        if (prev == null || now == null) {
+            return false;
+        }
+        Vec3 center = new Vec3(wp.getX() + 0.5, wp.getY(), wp.getZ() + 0.5);
+        Vec3 seg = now.subtract(prev);
+        double segLenSq = seg.lengthSqr();
+        if (segLenSq < 1.0E-6) {
+            return false;
+        }
+
+        // Project the waypoint onto the segment, clamped to the travelled portion.
+        Vec3 toCenter = center.subtract(prev);
+        double t = toCenter.dot(seg) / segLenSq;
+        if (t < 0.0 || t > 1.0) {
+            return false;
+        }
+        Vec3 closest = prev.add(seg.scale(t));
+        double horizDistSq = (closest.x - center.x) * (closest.x - center.x)
+                + (closest.z - center.z) * (closest.z - center.z);
+        double verticalDist = Math.abs(closest.y - center.y);
+        double verticalTolerance = flightPath ? 2.0 : 1.5;
+        return horizDistSq < WAYPOINT_RADIUS_SQ && verticalDist < verticalTolerance;
     }
 
     private void cleanExpiredCache() {
@@ -730,7 +845,36 @@ public class PathfindingService {
         boolean useSprint = true;
         boolean allowSwim = true;
         boolean isCreative = false;
+        /**
+         * Enables the 3D flight neighbor expansion. Only set for the fallback pass -
+         * ground walking/jumping must stay the primary strategy even in Creative.
+         */
+        boolean allowFlight = false;
         double targetRadius = 1.0;
+
+        PathOptions copy() {
+            PathOptions c = new PathOptions();
+            c.avoidDanger = avoidDanger;
+            c.allowParkour = allowParkour;
+            c.maxFallDistance = maxFallDistance;
+            c.useSprint = useSprint;
+            c.allowSwim = allowSwim;
+            c.isCreative = isCreative;
+            c.allowFlight = allowFlight;
+            c.targetRadius = targetRadius;
+            return c;
+        }
+    }
+
+    /** Result of a path search: the node list plus which movement mode produced it. */
+    private static class PathResult {
+        final List<BlockPos> path;
+        final boolean usesFlight;
+
+        PathResult(List<BlockPos> path, boolean usesFlight) {
+            this.path = path;
+            this.usesFlight = usesFlight;
+        }
     }
 
     private static class PathCacheKey {

@@ -25,6 +25,7 @@ public class Registry {
         register(new kasperstudios.kashub.core.commands.VariableDeclarationCommand());
         register(new kasperstudios.kashub.core.commands.WhileCommand());
         register(new kasperstudios.kashub.core.commands.CrashGuardCommand());
+        register(new kasperstudios.kashub.core.commands.OnEventCommand());
     }
 
     public static Registry getInstance() {

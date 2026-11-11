@@ -124,6 +124,23 @@ The editor includes indicators for the Fair Play System:
 | `Ctrl+Shift+Space` | Parameter hints |
 | `F12` | Go to definition |
 
+#### Auto-complete behaviour
+
+Completion opens by itself while you type — no shortcut needed:
+
+- after **two identifier characters** (`wh` → suggests `while`),
+- immediately after a **dot**, e.g. `player.` lists every member of `player`.
+
+Keep typing to filter, `Tab` or `Enter` accepts the highlighted entry, `Esc` dismisses the
+popup. `Ctrl+Space` still works if you dismissed it and want it back.
+
+#### Copying documentation examples
+
+The in-game documentation viewer (`DocsDialog`) has a **COPY EXAMPLE** button in the top-right
+of every section that contains a code block. One click puts the whole section's snippet on the
+clipboard as runnable code, and the button briefly reads `COPIED n LINES`. Paste it straight into
+the editor and press `F5`.
+
 ### View
 
 | Shortcut | Action |
