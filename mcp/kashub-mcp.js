@@ -10,7 +10,51 @@ import { fileURLToPath } from "url";
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const PROJECT_ROOT = process.env.KASHUB_PROJECT_ROOT || path.resolve(__dirname, "..");
-const LOG_FILE = process.env.KASHUB_LOG_FILE || path.join(PROJECT_ROOT, "run", "logs", "latest.log");
+// KasHub keeps user scripts in run/config/kashub/scripts, not in the repo root. Scanning only
+// PROJECT_ROOT reported "no scripts" on a checkout that had a dozen of them.
+const SCRIPT_DIRS = (process.env.KASHUB_SCRIPT_DIRS
+  ? process.env.KASHUB_SCRIPT_DIRS.split(path.delimiter)
+  : [
+      path.join(PROJECT_ROOT, "run", "config", "kashub", "scripts"),
+      path.join(PROJECT_ROOT, "scripts"),
+      PROJECT_ROOT,
+    ]).filter((d, i, all) => all.indexOf(d) === i);
+
+// The dev log under run/logs is written by an in-repo client and goes stale. The running instance
+// logs to its own instance directory, so prefer the newest of the candidates instead of a stale file.
+const LOG_CANDIDATES = (process.env.KASHUB_LOG_FILE
+  ? [process.env.KASHUB_LOG_FILE]
+  : [
+      process.env.UNAI_MC_INSTANCE_DIR
+        ? path.join(process.env.UNAI_MC_INSTANCE_DIR, "logs", "latest.log")
+        : null,
+      path.join(PROJECT_ROOT, "run", "logs", "latest.log"),
+    ].filter(Boolean));
+
+function resolveLogFile() {
+  const existing = LOG_CANDIDATES.filter((f) => {
+    try { return fs.statSync(f).isFile(); } catch { return false; }
+  });
+  if (existing.length === 0) return null;
+  return existing.sort((a, b) => fs.statSync(b).mtimeMs - fs.statSync(a).mtimeMs)[0];
+}
+
+function findScripts() {
+  const found = [];
+  const walk = (dir, depth) => {
+    if (depth > 4) return;
+    let entries;
+    try { entries = fs.readdirSync(dir, { withFileTypes: true }); } catch { return; }
+    for (const e of entries) {
+      if (e.name.startsWith(".") || e.name === "node_modules" || e.name === "build") continue;
+      const full = path.join(dir, e.name);
+      if (e.isDirectory()) walk(full, depth + 1);
+      else if (e.name.endsWith(".kh")) found.push(path.relative(PROJECT_ROOT, full));
+    }
+  };
+  for (const d of SCRIPT_DIRS) walk(d, 0);
+  return [...new Set(found)].sort();
+}
 const WS_URL = process.env.KASHUB_WS_URL || "ws://localhost:25567";
 
 const server = new Server(
@@ -73,19 +117,19 @@ async function sendWsCommand(command) {
 
     ws.on("open", () => {
       ws.send(JSON.stringify(command));
-      if (command.type === "launch" || command.type === "stop_all") {
-        // Wait for response
-      } else {
-        clearTimeout(timeout);
-        ws.close();
-        resolve("Command sent");
-      }
+      // Every command the server understands answers with a *_response message. Resolving
+      // "Command sent" for anything that is not a launch used to throw that answer away, so
+      // scan_target_peripheral returned a meaningless string instead of the peripheral data.
     });
 
     ws.on("message", (data) => {
       clearTimeout(timeout);
       ws.close();
-      resolve(JSON.parse(data.toString()));
+      try {
+        resolve(JSON.parse(data.toString()));
+      } catch (e) {
+        resolve({ raw: data.toString() });
+      }
     });
 
     ws.on("error", (err) => {
@@ -101,16 +145,19 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   try {
     switch (name) {
       case "list_scripts": {
-        const files = fs.readdirSync(PROJECT_ROOT).filter(f => f.endsWith(".kh"));
-        return { content: [{ type: "text", text: files.join("\n") }] };
+        const files = findScripts();
+        return { content: [{ type: "text", text: files.length ? files.join("\n") : "No .kh scripts found." }] };
       }
       case "get_logs": {
         const linesToRead = args.lines || 50;
-        if (!fs.existsSync(LOG_FILE)) return { content: [{ type: "text", text: "Log file not found." }] };
-        const content = fs.readFileSync(LOG_FILE, "utf-8");
+        const logFile = resolveLogFile();
+        if (!logFile) {
+          return { content: [{ type: "text", text: `Log file not found. Looked in:\n${LOG_CANDIDATES.join("\n")}` }] };
+        }
+        const content = fs.readFileSync(logFile, "utf-8");
         const lines = content.split("\n");
         const lastLines = lines.slice(-linesToRead).join("\n");
-        return { content: [{ type: "text", text: lastLines }] };
+        return { content: [{ type: "text", text: `# ${logFile}\n${lastLines}` }] };
       }
       case "execute_kashub_code": {
         const response = await sendWsCommand({

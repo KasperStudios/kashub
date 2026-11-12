@@ -845,3 +845,25 @@ no API at all — `curl` to 25566 gets nothing, which reads exactly like "the mo
 launches in a row while testing produced this and cost a full restart cycle to diagnose. The
 launcher should refuse to start a second instance on the same port; the mod at minimum should make
 the failure impossible to miss rather than logging one ERROR line next to a success message.
+
+## KasHub MCP server: three tools that returned nothing useful
+
+Live protocol test (JSON-RPC over stdio against a running client) found the MCP server working at
+the transport level — `initialize` and `tools/list` answered, and `execute_kashub_code` really ran
+code in-game: `MCP-HELLO -48.09582847891516` in the script log — but three of the four tools were
+broken:
+
+1. **`list_scripts` returned an empty string.** It read `PROJECT_ROOT` non-recursively, but KasHub
+   keeps user scripts in `run/config/kashub/scripts/`, so a checkout with 18 scripts reported none.
+   Now walks the script dirs recursively (depth ≤ 4), skipping `node_modules`/`build`.
+2. **`get_logs` read a stale file.** It defaulted to `run/logs/latest.log` — a log left behind by an
+   in-repo dev client on 11 Nov — while the running instance writes to its own instance directory.
+   It now picks the newest existing candidate (instance log first), and prints which file it read.
+3. **`scan_target_peripheral` returned the string `"Command sent"`.** `sendWsCommand` resolved
+   immediately for every command type except `launch`/`stop_all`, throwing away the server's reply.
+   The server does answer (`debug_peripheral_response`), so the wait is now uniform and a
+   non-JSON frame is returned as `{raw: ...}` instead of crashing.
+
+After the fixes, same live client: `list_scripts` lists 18 scripts, `get_logs` reports
+`# ~/.unai/minecraft/instances/kvr-test-1.21.1/logs/latest.log`, and `scan_target_peripheral`
+returns real data (`grass_block` at `-57, 74, -50` plus a proper error for the empty block).
