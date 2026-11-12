@@ -45,6 +45,16 @@ public class Task {
      */
     private static final ThreadLocal<Task> CURRENT = new ThreadLocal<>();
 
+    /** The task executing on this thread, or null when nothing is running. */
+    public static Task getCurrent() {
+        return CURRENT.get();
+    }
+
+    /** Test seam: register a task as the current one on this thread. */
+    static void setCurrentForTest(Task task) {
+        CURRENT.set(task);
+    }
+
     /**
      * Blocks the calling script thread for as long as the running task is paused.
      * <p>

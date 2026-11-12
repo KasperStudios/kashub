@@ -52,6 +52,9 @@ public class DebugManager {
 
         DebugSession session = sessions.computeIfAbsent(scriptId, DebugSession::new);
 
+        ScriptLogger.getInstance().debug("Debug: shouldPause? id={} script='{}' line={} bpFiles={}",
+                scriptId, scriptName, currentLine, breakpoints.keySet());
+
         if (session.getState() == DebugState.PAUSED) {
             return true;
         }

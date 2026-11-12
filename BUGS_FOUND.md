@@ -867,3 +867,37 @@ broken:
 After the fixes, same live client: `list_scripts` lists 18 scripts, `get_logs` reports
 `# ~/.unai/minecraft/instances/kvr-test-1.21.1/logs/latest.log`, and `scan_target_peripheral`
 returns real data (`grass_block` at `-57, 74, -50` plus a proper error for the empty block).
+
+## VS Code debugger: breakpoints were stored and never consulted
+
+The DAP adapter sent `set_breakpoints`, the WebSocket server called
+`DebugManager.setBreakpoints(...)`, `DebugManager.shouldPause(...)` implemented the whole rule set
+(enabled flag, hit conditions, conditionals, logpoints, step modes) — and **nothing ever called
+`shouldPause`**. `Interpreter.execute()` advanced `ctx.setCurrentLine(i)` and ran the line
+unconditionally, so every "debug session" ran to completion and looked like a debugger that simply
+ignored you.
+
+Wired the check into the interpreter loop, before the line runs:
+
+```
+if (ctx.shouldDebugPause()) {
+    ctx.awaitDebugResume();
+}
+```
+
+`Context.shouldDebugPause()` resolves the running task from the thread-local already set by
+`Task.execute()` (a new `Task.getCurrent()`), so the check costs nothing when nothing is debugged.
+`Context.awaitDebugResume()` polls every 50 ms, so Stop still wins over a pause.
+
+Live proof — breakpoint on line 3, resume sent 6 s later:
+
+```
+[17:58:50.145] Debug: shouldPause? id=1 script='bp4.kh' line=3 bpFiles=[bp4.kh]
+[17:58:56.145] [Script] L3BP          <- exactly at resume, 6s later
+[17:58:56.146] Debug: shouldPause? id=1 script='bp4.kh' line=4 bpFiles=[bp4.kh]
+[17:58:56.147] [Script] L4
+```
+
+`BreakpointTest` covers it: a breakpoint stops execution before its line runs, an empty breakpoint
+list runs the whole script, a breakpoint filed under another script name does not fire, Stop breaks
+out of a pause immediately, and outside a task nothing pauses.

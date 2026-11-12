@@ -149,6 +149,15 @@ public class Interpreter {
             if (ctx.shouldStop || Thread.currentThread().isInterrupted()) break;
             
             ctx.setCurrentLine(i + 1);
+
+            // Breakpoints were never consulted: DebugManager.shouldPause() existed, the adapter
+            // sent set_breakpoints, the server stored them, and the interpreter ran the script to
+            // completion anyway. Ask here, before the line runs, and block while paused.
+            if (ctx.shouldDebugPause()) {
+                ctx.awaitDebugResume();
+            }
+            if (ctx.shouldStop || Thread.currentThread().isInterrupted()) break;
+
             String line = processedLines.get(i).trim();
             if (line.isEmpty() || line.startsWith("//"))
                 continue;

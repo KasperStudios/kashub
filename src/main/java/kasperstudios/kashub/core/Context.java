@@ -35,6 +35,37 @@ public class Context {
     public int getCurrentLine() { return currentLine; }
     public void setCurrentLine(int line) { this.currentLine = line; }
 
+    /**
+     * True when execution should stop on this line because a breakpoint sits on it (or the
+     * debugger already asked us to stay paused). Resolves the owning task from the thread-local
+     * set by Task.execute(), so the check costs nothing when nothing is being debugged.
+     */
+    public boolean shouldDebugPause() {
+        kasperstudios.kashub.core.Task task = kasperstudios.kashub.core.Task.getCurrent();
+        if (task == null || currentLine <= 0) return false;
+        return kasperstudios.kashub.debug.DebugManager.getInstance()
+                .shouldPause(task.getId(), task.getName(), currentLine);
+    }
+
+    /**
+     * Blocks the executing thread while the debugger is paused, polling so that Stop still wins.
+     */
+    public void awaitDebugResume() {
+        kasperstudios.kashub.core.Task task = kasperstudios.kashub.core.Task.getCurrent();
+        kasperstudios.kashub.debug.DebugManager dm = kasperstudios.kashub.debug.DebugManager.getInstance();
+        while (!shouldStop && !Thread.currentThread().isInterrupted()) {
+            if (task != null && !dm.isPaused(task.getId())) {
+                return;
+            }
+            try {
+                Thread.sleep(50);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                return;
+            }
+        }
+    }
+
     public boolean hasSudo() {
         if (sudoMode || suMode) return true;
         return parent != null && parent.hasSudo();
