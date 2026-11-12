@@ -831,3 +831,17 @@ ground: a 5-block `moveTo` reached in 1 s with
 
 `StuckDetectionTest` pins the rule: bouncing in place trips it, steady progress never does, drifting
 away trips it, and sub-0.01 jitter does not count as progress.
+
+## A second client silently loses its API (BindException is swallowed)
+
+Launching while an old game process still holds port 25566 makes the new client fail to bind:
+```
+[12:39:53] [Render thread/ERROR]: Failed to start Kashub API Server
+java.net.BindException: Address already in use
+    at kasperstudios.kashub.api.server.KashubAPIServer.start(KashubAPIServer.java:68)
+```
+Meanwhile the same log prints `Kashub 1.0.0-FSR initialized successfully!`, and the mod runs on with
+no API at all — `curl` to 25566 gets nothing, which reads exactly like "the mod is not loaded". Two
+launches in a row while testing produced this and cost a full restart cycle to diagnose. The
+launcher should refuse to start a second instance on the same port; the mod at minimum should make
+the failure impossible to miss rather than logging one ERROR line next to a success message.
