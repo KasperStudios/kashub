@@ -786,3 +786,6 @@ arrives on the API thread, still kills a paused script.
 
 `TaskPauseTest` holds all three properties: a paused loop stops advancing, resume continues it, and
 a paused task can still be stopped. Full suite 93/93.
+Confirmed live (JAR 12:18, client 12:19): a `while (true)` loop printing every 400ms produced
++8 lines per 3s while running, **+0 lines over 4s while paused**, +8 again after resume, and +0
+after stop. Pause now blocks execution instead of relabelling it.
