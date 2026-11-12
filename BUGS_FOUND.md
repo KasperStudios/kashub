@@ -761,3 +761,15 @@ against the registry so a constant cannot hide a missing hook.
 
 `ValidateEndpointTest` pins all three: unknown name errors, every advertised event validates clean,
 and an unclosed brace still errors. Full suite is 90/90.
+
+### All five new events confirmed live (JAR 12:09)
+| Event | Evidence |
+|---|---|
+| `onJump` | 6x `JUMP 78.42` rising to `79.42` — takeoff captured, not the input bit |
+| `onSneak` | 6x `SNEAK true` / `SNEAK false` — both edges |
+| `onSprint` | `SPRINT true` 12:12:44 -> `SPRINT false` 12:12:49 |
+| `onItemUse` | 3x `ITEMUSE Raw Chicken` while eating |
+| `onInventoryChange` | `INV slot=14 own=true Steak`, `INV slot=36 own=true Steak`, `Air` on empty |
+
+`onInventoryChange` reports both directions (an item appearing and the slot emptying), and every
+sample has `own=true`, so chest traffic is distinguishable.
