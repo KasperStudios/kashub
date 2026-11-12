@@ -25,6 +25,28 @@ import java.util.Map;
 @Mixin(ClientPacketListener.class)
 public class PlayerListMixin {
 
+    /**
+     * The local player's own join never reaches handlePlayerInfoUpdate the way a script can use it:
+     * the client already knows itself, and the ADD_PLAYER entry for self arrives during login. This
+     * hook fires it explicitly so a script subscribed before entering a world sees its own join.
+     */
+    @Inject(method = "handleLogin", at = @At("TAIL"))
+    private void kashub$onSelfJoin(net.minecraft.network.protocol.game.ClientboundLoginPacket packet,
+                                   CallbackInfo ci) {
+        try {
+            Minecraft client = Minecraft.getInstance();
+            if (client.player == null) return;
+
+            Map<String, Object> data = new HashMap<>();
+            data.put("player", client.player.getGameProfile().getName());
+            data.put("uuid", client.player.getUUID().toString());
+            data.put("is_self", true);
+            EventManager.getInstance().fireEvent("onPlayerJoin", data);
+        } catch (Throwable t) {
+            ScriptLogger.getInstance().error("onPlayerJoin(self) hook failed: " + t);
+        }
+    }
+
     @Inject(method = "handlePlayerInfoUpdate", at = @At("TAIL"))
     private void kashub$onPlayerInfoUpdate(ClientboundPlayerInfoUpdatePacket packet, CallbackInfo ci) {
         try {
@@ -47,6 +69,47 @@ public class PlayerListMixin {
             }
         } catch (Throwable t) {
             ScriptLogger.getInstance().error("onPlayerJoin hook failed: " + t);
+        }
+    }
+
+    /**
+     * Leaving the world never produces a tab-list removal for the local player: the client just
+     * drops the level and closes the connection. handlePlayerInfoRemove therefore only covers other
+     * players, and close() is what actually signals "we left".
+     * <p>
+     * The player reference is captured at HEAD because by the time close() returns the client has
+     * already torn down its player and level.
+     */
+    private static volatile String kashub$leavingUuid = "";
+    private static volatile String kashub$leavingName = "";
+
+    @Inject(method = "close", at = @At("HEAD"))
+    private void kashub$captureSelf(CallbackInfo ci) {
+        try {
+            Minecraft client = Minecraft.getInstance();
+            if (client.player != null) {
+                kashub$leavingUuid = client.player.getUUID().toString();
+                kashub$leavingName = client.player.getGameProfile().getName();
+            } else {
+                kashub$leavingUuid = "";
+                kashub$leavingName = "";
+            }
+        } catch (Throwable t) {
+            kashub$leavingUuid = "";
+            kashub$leavingName = "";
+        }
+    }
+
+    @Inject(method = "close", at = @At("TAIL"))
+    private void kashub$onSelfLeave(CallbackInfo ci) {
+        try {
+            Map<String, Object> data = new HashMap<>();
+            data.put("uuid", kashub$leavingUuid);
+            data.put("player", kashub$leavingName);
+            data.put("is_self", true);
+            EventManager.getInstance().fireEvent("onPlayerLeave", data);
+        } catch (Throwable t) {
+            ScriptLogger.getInstance().error("onPlayerLeave(self) hook failed: " + t);
         }
     }
 

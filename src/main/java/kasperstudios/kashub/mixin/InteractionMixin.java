@@ -31,9 +31,28 @@ import java.util.Map;
 @Mixin(MultiPlayerGameMode.class)
 public class InteractionMixin {
 
+    /**
+     * Block state captured at HEAD, because by the time destroyBlock returns the block is already
+     * gone and getBlockState would report Air. Kept per-thread so the two injects cannot interleave
+     * with another break on a different thread.
+     */
+    private static final ThreadLocal<BlockState> kashub$breaking = new ThreadLocal<>();
+
+    @Inject(method = "destroyBlock", at = @At("HEAD"))
+    private void kashub$captureBreak(BlockPos pos, CallbackInfoReturnable<Boolean> cir) {
+        try {
+            Minecraft client = Minecraft.getInstance();
+            kashub$breaking.set(client.level != null ? client.level.getBlockState(pos) : null);
+        } catch (Throwable t) {
+            kashub$breaking.remove();
+        }
+    }
+
     /** destroyBlock fires once the server accepts the break, so it is the non-duplicating hook. */
     @Inject(method = "destroyBlock", at = @At("RETURN"))
     private void kashub$onBlockBreak(BlockPos pos, CallbackInfoReturnable<Boolean> cir) {
+        BlockState state = kashub$breaking.get();
+        kashub$breaking.remove();
         if (!Boolean.TRUE.equals(cir.getReturnValue())) return;
         try {
             Map<String, Object> data = new HashMap<>();
@@ -41,9 +60,13 @@ public class InteractionMixin {
             data.put("y", pos.getY());
             data.put("z", pos.getZ());
 
-            Minecraft client = Minecraft.getInstance();
-            if (client.level != null) {
-                BlockState state = client.level.getBlockState(pos);
+            // Use the state captured before the break; falling back to a live lookup only if the
+            // HEAD inject did not run (it always should, but events must never throw).
+            if (state == null) {
+                Minecraft client = Minecraft.getInstance();
+                if (client.level != null) state = client.level.getBlockState(pos);
+            }
+            if (state != null) {
                 data.put("block", state.getBlock().getName().getString());
                 data.put("block_id", net.minecraft.core.registries.BuiltInRegistries.BLOCK
                         .getKey(state.getBlock()).toString());

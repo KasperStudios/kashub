@@ -30,7 +30,14 @@ public class RunEndpoint {
             }
 
             Minecraft mc = Minecraft.getInstance();
-            if (mc.player == null) {
+            // An onEvent script only registers a handler; it does not touch the world at start, so
+            // it must be allowed before the player exists. Otherwise a script cannot subscribe to
+            // onPlayerJoin during the one moment that event matters. Scripts that actually use the
+            // player still fail at runtime, which is reported normally.
+            boolean eventOnly = code.matches("(?s).*\\bon(Event|Tick|Damage|Heal|Hunger|Death|Respawn|"
+                    + "Chat|BlockBreak|BlockPlace|Attack|PlayerJoin|PlayerLeave|Jump|Sneak|Sprint|"
+                    + "ItemUse|InventoryChange)\\b.*");
+            if (mc.player == null && !eventOnly) {
                 Map<String, Object> response = new HashMap<>();
                 response.put(KEY_SUCCESS, false);
                 response.put(KEY_ERROR, "Player not in world");
