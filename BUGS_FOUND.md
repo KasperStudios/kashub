@@ -664,7 +664,11 @@ not reported as a bogus `onHeal`/`onHunger`.
 
 **Verified live:** `onDeath` fired exactly once when a Skeleton shot the player
 (`DiromGPT was shot by Skeleton`, 10:37:37) — no duplicates across the death screen.
-`onRespawn` still needs a live respawn on a JAR that contains this fix.
+
+**Verified live (2026-11-12, JAR 10:45):** `DiromGPT was slain by Zombie` at 10:55:35, then
+`RESPAWN hp=20.0` at 10:55:40 — exactly one respawn event, with the post-respawn health. The same
+JAR logs zero `HEAL` entries around the respawn, and `onRespawn` registration no longer prints the
+WIP warning it printed on the previous build.
 
 ---
 
