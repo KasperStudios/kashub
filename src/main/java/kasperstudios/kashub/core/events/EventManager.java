@@ -76,7 +76,7 @@ public class EventManager {
     private int lastFood = 20;
     private int tickCounter = 0;
     private boolean wasDying = false;
-    private boolean wasJumping = false;
+    private boolean wasAirborne = false;
     private boolean wasSneaking = false;
     private boolean wasSprinting = false;
 
@@ -284,21 +284,28 @@ public class EventManager {
         }
         lastFood = currentFood;
 
-        // Movement edges. These are read off the input state every tick rather than hooked, so they
-        // stay in one place with the other player-state events. Edge-triggered: holding space fires
-        // once per actual jump, not once per tick of the press.
-        boolean jumping = player.input.jumping;
-        if (jumping && !wasJumping) {
+        // Movement edges. These are read off the player state every tick rather than hooked, so they
+        // stay in one place with the other player-state events.
+        //
+        // Jump is detected from the ground transition plus upward velocity, not from the input bit:
+        // player.jump() calls jumpFromGround() and never touches input.jumping, so an input-only
+        // check reported nothing for scripted jumps. 0.3 is above any step-up or swim velocity and
+        // below the 0.42 a real jump starts with.
+        boolean airborne = !player.onGround();
+        boolean rising = player.getDeltaMovement().y > 0.3;
+        if (airborne && rising && !wasAirborne) {
             Map<String, Object> jumpData = new HashMap<>();
             jumpData.put("position_x", player.getX());
             jumpData.put("position_y", player.getY());
             jumpData.put("position_z", player.getZ());
-            jumpData.put("onGround", player.onGround());
+            jumpData.put("onGround", false);
             fireEvent(EVENT_ON_JUMP, jumpData);
         }
-        wasJumping = jumping;
+        wasAirborne = airborne;
 
-        boolean sneaking = player.isShiftKeyDown();
+        // isShiftKeyDown reads the physical key, input.shiftKeyDown is what player.input(...) sets.
+        // Checking both means a scripted sneak is reported the same as a real one.
+        boolean sneaking = player.isShiftKeyDown() || player.input.shiftKeyDown;
         if (sneaking != wasSneaking) {
             Map<String, Object> sneakData = new HashMap<>();
             sneakData.put("sneaking", sneaking);

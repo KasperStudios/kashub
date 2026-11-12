@@ -745,3 +745,19 @@ had no fire site — same lie as the six before them, only quieter because regis
 `WIP_EVENTS` is now empty. The static test `implementedEventsAreActuallyFired` derives names from
 `EVENT_ON_*` constants, which turned `EVENT_ON_ITEMUSE` into `onItemuse`; it now resolves the name
 against the registry so a constant cannot hide a missing hook.
+
+### Three more bugs found by actually running the new events
+
+1. **`onJump` never fired.** It read `player.input.jumping`, but `player.jump()` calls
+   `jumpFromGround()` and never touches that bit — so the exact API a script would use produced no
+   event. Now detected from leaving the ground with upward velocity above 0.3 and below a real
+   jump's 0.42, which also ignores step-ups and swimming.
+2. **`onSneak` ignored scripted sneaking.** `isShiftKeyDown()` reads the physical key while
+   `player.input("sneak", "press")` sets `input.shiftKeyDown`. Both are checked now.
+3. **The validator accepted unknown events.** `POST /api/validate` reported `onEvent onNonsense` as
+   `valid: true` because it only matched the *shape* of the line. That is the same silent lie the
+   event registry was fixed to stop telling, just one layer up. It now resolves the name against
+   `EventManager.getAvailableEvents()` and errors on anything unknown.
+
+`ValidateEndpointTest` pins all three: unknown name errors, every advertised event validates clean,
+and an unclosed brace still errors. Full suite is 90/90.

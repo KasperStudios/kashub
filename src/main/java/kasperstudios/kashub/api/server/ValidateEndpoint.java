@@ -4,6 +4,7 @@ import com.google.gson.Gson;
 import com.sun.net.httpserver.HttpExchange;
 import kasperstudios.kashub.Kashub;
 import kasperstudios.kashub.core.Registry;
+import kasperstudios.kashub.core.events.EventManager;
 
 import java.util.*;
 import java.util.regex.Matcher;
@@ -22,6 +23,7 @@ public class ValidateEndpoint {
     private static final Pattern ELSE_IF_PATTERN = Pattern.compile("^\\s*\\}?\\s*else\\s+if\\s+.+\\s*\\{\\s*$");
     private static final Pattern CLOSE_BRACE = Pattern.compile("^\\s*\\}\\s*$");
     private static final Pattern EVENT_PATTERN = Pattern.compile("^\\s*onEvent\\s+[A-Za-z_][A-Za-z0-9_]*\\s*\\{?\\s*$");
+    private static final Pattern EVENT_NAME = Pattern.compile("^\\s*onEvent\\s+([A-Za-z_][A-Za-z0-9_]*)");
     private static final Pattern COMMENT_PATTERN = Pattern.compile("^\\s*//.*$");
     private static final Pattern BLOCK_COMMENT_START = Pattern.compile("/\\*");
     private static final Pattern BLOCK_COMMENT_END = Pattern.compile("\\*/");
@@ -142,13 +144,27 @@ public class ValidateEndpoint {
                 continue;
             }
 
+            if (EVENT_PATTERN.matcher(trimmed).matches()) {
+                // The regex only proves the shape. An unknown name registers fine and then never
+                // fires, which is the exact silent failure the event system was fixed to stop
+                // advertising — so report it here instead of saying "valid".
+                java.util.regex.Matcher ev = EVENT_NAME.matcher(trimmed);
+                if (ev.find()) {
+                    String name = ev.group(1);
+                    if (!EventManager.getInstance().getAvailableEvents().contains(name)) {
+                        errors.add(new ValidationError(lineNum, 0,
+                                "Unknown event '" + name + "'", "error"));
+                    }
+                }
+                continue;
+            }
+
             if (IF_PATTERN.matcher(trimmed).matches() ||
                 WHILE_PATTERN.matcher(trimmed).matches() ||
                 FOR_PATTERN.matcher(trimmed).matches() ||
                 LOOP_PATTERN.matcher(trimmed).matches() ||
                 ELSE_PATTERN.matcher(trimmed).matches() ||
                 ELSE_IF_PATTERN.matcher(trimmed).matches() ||
-                EVENT_PATTERN.matcher(trimmed).matches() ||
                 CLOSE_BRACE.matcher(trimmed).matches()) {
                 continue;
             }
