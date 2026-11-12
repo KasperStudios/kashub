@@ -62,3 +62,44 @@ Client received the config reply:
   handshake looks half-broken from its side.
 - The handshake payload is JSON (`KasHubClientInfo`, e.g. `{"version":"1.0.0-FSR"}`), not a bare
   version string, despite the comment in `HandshakeListener`.
+
+## script_mgmt channel, live-verified
+
+Tested over the real plugin channel with a protocol-767 client with op (`/op KashubTester`).
+Protocol: `[Action: Byte][Payload: VarInt-length JSON string]`, responses mirror the action byte.
+
+| Action | Result |
+|---|---|
+| 0 LIST | works — `["probe_v2.kh","probe_legacy.kh"]` |
+| 1 SAVE | works — returns `OK`, file appears in the list |
+| 2 DELETE | works — returns `OK`, file disappears from the list |
+| 3 RUN | returns `Executed` — **but only legacy syntax actually runs** (see below) |
+| 4 READ | works — returns the exact file contents |
+| 5 METADATA | **always returns `[]`** (see below) |
+
+Non-op clients are rejected with `Unauthorized script access attempt by <name>` in the server log,
+which is correct behaviour.
+
+### Bug: RUN reports success for v2 syntax that does nothing
+
+`RUN` executes through the legacy `ServerScriptInterpreter`, which understands `print <text>` but
+not the v2 `System.print(...)` form. Live proof with two scripts:
+
+```
+print LEGACY-SYNTAX-WORKS      -> [Script] LEGACY-SYNTAX-WORKS   (in the log)
+System.print("V2 SYNTAX")      -> (nothing in the log)
+```
+
+Both calls returned `Executed`. So a script in the newer syntax reports success while silently
+doing nothing — the worst failure mode for a scripting bridge.
+
+### Bug: METADATA is always empty
+
+`CommandRegistry.getAllMetadata()` only returns something once commands have been registered, and
+registration happens in the `ScriptInterpreter` constructor. Nothing in the plugin ever constructs
+`ScriptInterpreter`, so the registry stays empty for the whole server lifetime and action 5 always
+returns `[]`. Either construct/initialize the v2 interpreter at startup or register the commands
+statically.
+
+The v2 interpreter also is not reachable from any code path: `RUN` uses the legacy interpreter, so
+v2-only scripts can be stored and read but never actually executed.
