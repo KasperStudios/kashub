@@ -1,5 +1,7 @@
 package kasperstudios.kashub.core;
 
+import kasperstudios.kashub.util.ScriptLogger;
+
 import java.util.List;
 import java.util.Objects;
 
@@ -274,7 +276,12 @@ public class Parser {
                 try {
                     val = val.call(ctx, args);
                 } catch (Exception e) {
+                    // Swallowing this as NULL hid every script error — a runaway recursion
+                    // reported nothing at all and the task just stopped. Report it as a
+                    // script error and keep running the statement.
                     val = Value.NULL;
+                    ScriptLogger.getInstance().error(
+                            "Error in call: " + (e.getMessage() != null ? e.getMessage() : e.toString()));
                 }
             } else if (pos < input.length() && input.charAt(pos) == '[') {
                 pos++;

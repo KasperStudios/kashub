@@ -608,4 +608,76 @@ initialisation, so merely loading the class required a live Minecraft environmen
 
 ---
 
-**Все критичные баги исправлены!** ✅
+## Bug: every error inside a call expression was swallowed (FIXED 2026-11-12)
+
+**Symptom:** a runaway recursion (`fn boom() { boom() }`) hit the engine's 200-depth guard and then
+just... stopped. The task went to `stopped` with no error line anywhere. Same for any exception
+thrown inside a method/function call — nothing was ever reported.
+
+**Root cause:** `Parser.parsePrimary` wrapped `val.call(ctx, args)` in `catch (Exception e)` and
+assigned `Value.NULL` with no logging. Every script-level failure inside a call expression became
+an invisible NULL.
+
+**Fix:** the catch now logs `Error in call: <message>` before falling back to NULL.
+
+**Tested:** `InterpreterTest.recursionLimitIsReported` asserts an ERROR entry naming the recursion
+limit appears. Verified as a genuine regression test — it fails with the fix reverted, passes with
+it applied.
+
+---
+
+## Bug: 6 events advertised as "implemented" were never fired (FIXED 2026-11-12)
+
+**Symptom:** `onEvent onChat { ... }` registered successfully, printed nothing ever. Same for
+`onBlockBreak`, `onBlockPlace`, `onAttack`, `onPlayerJoin`, `onPlayerLeave`.
+
+**Root cause:** all six sat in `IMPLEMENTED_EVENTS`, so registration passed validation with no
+warning, but no code path anywhere called `fireEvent` for them. Worse, `ChatHandler` fired a bare
+`"chat"` event name while the registered handler key is `"onChat"` — even had it been wired up,
+the names would not have matched.
+
+**Fix:** moved all six into `WIP_EVENTS` so registration now warns that the event cannot trigger
+yet, and corrected `ChatHandler` to fire `"onChat"`. `EventManager.IMPLEMENTED_EVENTS` now contains
+only events with a real `fireEvent` call site.
+
+**Tested:** `EventManagerTest.implementedEventsAreActuallyFired` walks the main sources, collects
+every `fireEvent(...)` name statically, and asserts the implemented set is a subset. The claim can
+no longer drift from the code without failing the suite.
+
+**Still open:** these six need real hooks (a chat packet mixin, block/attack callbacks, player
+join/leave events). `ChatHandler` exists but is never instantiated or subscribed to any packet.
+
+---
+
+## Bug: `onRespawn` never fired; respawn faked `onHeal` (FIXED 2026-11-12)
+
+**Symptom:** `onEvent onRespawn { ... }` was listed as available and registered, but could never
+run — nothing fired it.
+
+**Root cause:** `onRespawn` had a constant, a handler list and a place in the event set, but
+`tick()` only tracked the dying state to edge-trigger `onDeath`; the exit from that state was
+ignored.
+
+**Fix:** the falling edge of `isDeadOrDying()` (`!dyingNow && wasDying`) now fires `onRespawn`
+with position and health, and resets `lastHealth`/`lastFood` so the 0 -> full jump on respawn is
+not reported as a bogus `onHeal`/`onHunger`.
+
+**Verified live:** `onDeath` fired exactly once when a Skeleton shot the player
+(`DiromGPT was shot by Skeleton`, 10:37:37) — no duplicates across the death screen.
+`onRespawn` still needs a live respawn on a JAR that contains this fix.
+
+---
+
+## Correction: the "death" near 10:29 was only damage
+
+The user corrected an earlier note: they did **not** die at 10:29, they only took damage. The log
+agrees — damage/heal pairs fire repeatedly while health oscillates, and there is no death entry at
+that time. The first real death was `DiromGPT was shot by Skeleton` at 10:37:37. Coordinates
+printing as `null,null,null` in a script was my own variable-naming mistake (`position_x` instead
+of `event_position_x`), not a mod defect.
+
+---
+
+**Not all bugs are fixed.** Working now: tick/damage/heal/hunger/death/respawn. Declared but
+inert and warned about at registration: onChat, onBlockBreak, onBlockPlace, onAttack,
+onPlayerJoin, onPlayerLeave, onJump, onSneak, onSprint, onItemUse, onInventoryChange.

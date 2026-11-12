@@ -126,4 +126,38 @@ public class EventManagerTest {
         assertDoesNotThrow(() -> manager.fireEvent("onDeath", new java.util.HashMap<>()));
         assertDoesNotThrow(() -> manager.fireEvent("onDeath", new java.util.HashMap<>()));
     }
+
+    @Test
+    @DisplayName("Every event advertised as implemented has a real firing path")
+    void implementedEventsAreActuallyFired() throws Exception {
+        // onChat/onBlockBreak/onBlockPlace/onAttack/onPlayerJoin/onPlayerLeave were listed as
+        // implemented while nothing fired them, so scripts registered and silently never ran.
+        // This scans the sources so the claim cannot drift from the code again.
+        java.nio.file.Path src = java.nio.file.Paths.get("src/main/java/kasperstudios/kashub");
+        java.util.Set<String> fired = new java.util.HashSet<>();
+        try (java.util.stream.Stream<java.nio.file.Path> files = java.nio.file.Files.walk(src)) {
+            for (java.nio.file.Path p : files.filter(f -> f.toString().endsWith(".java")).toList()) {
+                String text = java.nio.file.Files.readString(p);
+                java.util.regex.Matcher m = java.util.regex.Pattern
+                        .compile("fireEvent\\(\\s*\"([A-Za-z]+)\"|fireEvent\\(\\s*EVENT_ON_([A-Z]+)")
+                        .matcher(text);
+                while (m.find()) {
+                    if (m.group(1) != null) {
+                        fired.add(m.group(1));
+                    } else {
+                        // EVENT_ON_DEATH -> onDeath
+                        String raw = m.group(2).toLowerCase();
+                        fired.add("on" + Character.toUpperCase(raw.charAt(0)) + raw.substring(1));
+                    }
+                }
+            }
+        }
+
+        for (String event : manager.getImplementedEvents()) {
+            assertTrue(fired.contains(event),
+                    "event '" + event + "' is advertised as implemented but no fireEvent() calls it; "
+                            + "fired events found: " + fired);
+        }
+        assertTrue(fired.contains("onRespawn"), "onRespawn must be fired, found: " + fired);
+    }
 }

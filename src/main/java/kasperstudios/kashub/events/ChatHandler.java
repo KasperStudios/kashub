@@ -28,13 +28,13 @@ public class ChatHandler {
         context.put("message", message);
         context.put("raw", content);
 
-        EventManager.getInstance().fireEvent("chat", context);
+        EventManager.getInstance().fireEvent("onChat", context);
     }
 
     public void handleChatMessage(String message) {
         Map<String, Object> context = new HashMap<>();
         context.put("message", message);
 
-        EventManager.getInstance().fireEvent("chat", context);
+        EventManager.getInstance().fireEvent("onChat", context);
     }
 }

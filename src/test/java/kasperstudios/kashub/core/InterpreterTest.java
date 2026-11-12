@@ -338,6 +338,29 @@ public class InterpreterTest {
     }
 
     @Test
+    @DisplayName("Hitting the recursion guard reports an error instead of failing silently")
+    void recursionLimitIsReported() {
+        // The guard existed, but the call wrapper swallowed the exception as Value.NULL, so a
+        // runaway recursion produced no output at all and the task just stopped. "Did not crash"
+        // is not enough: the failure has to be observable.
+        ScriptLogger logger = ScriptLogger.getInstance();
+        int errorsBefore = logger.getLogsByLevel(ScriptLogger.LogLevel.ERROR).size();
+
+        Context ctx = new Context();
+        Interpreter.execute(new ArrayList<>(Arrays.asList(
+                "fn boom(n) {",
+                "  return boom(n + 1)",
+                "}",
+                "let r = boom(0)")), ctx);
+
+        List<ScriptLogger.LogEntry> errors = logger.getLogsByLevel(ScriptLogger.LogLevel.ERROR);
+        assertTrue(errors.size() > errorsBefore, "recursion limit produced no error entry");
+        assertTrue(errors.stream().anyMatch(e -> e.message != null
+                        && e.message.toLowerCase().contains("recursion")),
+                "no error mentions the recursion limit: " + errors);
+    }
+
+    @Test
     @DisplayName("Function with a side effect mutates caller-visible variable")
     void functionSideEffect() {
         assertEquals("42", runFor("r",

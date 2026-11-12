@@ -21,6 +21,7 @@ public class EventManager {
     private static final String EVENT_ON_HEAL = "onHeal";
     private static final String EVENT_ON_HUNGER = "onHunger";
     private static final String EVENT_ON_DEATH = "onDeath";
+    private static final String EVENT_ON_RESPAWN = "onRespawn";
 
     private static EventManager instance;
 
@@ -43,21 +44,30 @@ public class EventManager {
             EVENT_ON_HEAL,
             EVENT_ON_HUNGER,
             EVENT_ON_DEATH,
-            "onChat",
-            "onBlockBreak",
-            "onBlockPlace",
-            "onAttack",
-            // v0.9.0 - Player & Network Interaction
-            "onPlayerJoin",
-            "onPlayerLeave");
+            EVENT_ON_RESPAWN);
 
+    /**
+     * Events that are declared and can be registered, but nothing fires them yet.
+     * <p>
+     * onChat/onBlockBreak/onBlockPlace/onAttack/onPlayerJoin/onPlayerLeave used to sit in
+     * IMPLEMENTED_EVENTS, which was a lie: no code path fired them, so a script registered for
+     * them registered "successfully" and then silently never ran — the worst failure mode, because
+     * it looks like the event fired and the script body was wrong. They are listed here so
+     * registration warns that the event cannot trigger yet.
+     */
     private static final Set<String> WIP_EVENTS = Set.of(
-            "onRespawn",
             "onJump",
             "onSneak",
             "onSprint",
             "onItemUse",
-            "onInventoryChange");
+            "onInventoryChange",
+            // Declared but no firing path yet (needs a chat/block/player-join packet hook).
+            "onChat",
+            "onBlockBreak",
+            "onBlockPlace",
+            "onAttack",
+            "onPlayerJoin",
+            "onPlayerLeave");
 
     private float lastHealth = 20.0f;
     private int lastFood = 20;
@@ -257,6 +267,21 @@ public class EventManager {
             deathData.put("position_y", player.getY());
             deathData.put("position_z", player.getZ());
             fireEvent(EVENT_ON_DEATH, deathData);
+        } else if (!dyingNow && wasDying) {
+            // onRespawn was declared, listed as available and had a handler list, but nothing ever
+            // fired it, so an `onEvent onRespawn` script could never run. The transition out of
+            // the dying state is the only observable respawn signal the client gets.
+            Map<String, Object> respawnData = new HashMap<>();
+            respawnData.put("position_x", player.getX());
+            respawnData.put("position_y", player.getY());
+            respawnData.put("position_z", player.getZ());
+            respawnData.put("health", player.getHealth());
+            fireEvent(EVENT_ON_RESPAWN, respawnData);
+
+            // Health/food jump from 0 back to full on respawn, which used to be reported as a
+            // bogus onHeal/onHunger for a tick that never happened in gameplay terms.
+            lastHealth = currentHealth;
+            lastFood = player.getFoodData().getFoodLevel();
         }
         wasDying = dyingNow;
     }
