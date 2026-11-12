@@ -52,6 +52,7 @@ public class WhileCommand implements Command {
                 throw new IllegalArgumentException("while: missing condition");
 
             while (!ctx.shouldStop && !Thread.currentThread().isInterrupted() && Parser.evaluate(condition, ctx).asBoolean()) {
+                kasperstudios.kashub.core.Task.awaitIfPaused();
                 Context innerCtx = new Context(ctx);
                 Interpreter.executeBlock(blockBody, innerCtx);
 

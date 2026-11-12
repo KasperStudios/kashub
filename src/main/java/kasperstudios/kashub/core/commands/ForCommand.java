@@ -74,6 +74,7 @@ public class ForCommand implements Command {
 
                 while (!ctx.shouldStop && !Thread.currentThread().isInterrupted()
                         && Parser.evaluate(condition, loopCtx).asBoolean()) {
+                    kasperstudios.kashub.core.Task.awaitIfPaused();
                     Context innerCtx = new Context(loopCtx);
                     Interpreter.executeBlock(blockBody, innerCtx);
 

@@ -36,6 +36,34 @@ public class Task {
     private Thread thread;
     private final AtomicBoolean isStopped = new AtomicBoolean(false);
 
+    /**
+     * The task whose script is currently executing on this thread.
+     * <p>
+     * {@link #pause()} used to flip a field that nothing ever read, so a paused {@code while} loop
+     * kept printing at full speed and the API still said "paused". The interpreter and the loop
+     * commands call {@link #awaitIfPaused()} to actually block here.
+     */
+    private static final ThreadLocal<Task> CURRENT = new ThreadLocal<>();
+
+    /**
+     * Blocks the calling script thread for as long as the running task is paused.
+     * <p>
+     * Polls instead of using a monitor so that Stop, which can arrive from the API thread, is
+     * honoured while paused — a paused script must still be killable.
+     */
+    public static void awaitIfPaused() {
+        Task task = CURRENT.get();
+        if (task == null) return;
+        while (task.state == State.PAUSED && !task.isStopped.get()) {
+            try {
+                Thread.sleep(50);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                return;
+            }
+        }
+    }
+
     public Task(int id, String name, String code, Set<String> tags, Type type, ExecutionOrigin origin, List<String> args, boolean sudo, boolean su) {
         this.id = id;
         this.name = name;
@@ -119,6 +147,7 @@ public class Task {
     }
 
     private void execute() {
+        CURRENT.set(this);
         try {
             List<String> lines = Arrays.asList(code.split("\n"));
             Interpreter.executeBlock(lines, context);
@@ -142,6 +171,8 @@ public class Task {
                     )
                 );
             } catch (Throwable ignored) {}
+        } finally {
+            CURRENT.remove();
         }
     }
 

@@ -36,6 +36,8 @@ public class Interpreter {
                         Thread.currentThread().interrupt();
                     }
                 }
+                // A paused task must actually stop, not just carry a PAUSED label.
+                kasperstudios.kashub.core.Task.awaitIfPaused();
                 return Value.NULL;
             }));
 

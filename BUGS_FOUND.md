@@ -773,3 +773,16 @@ and an unclosed brace still errors. Full suite is 90/90.
 
 `onInventoryChange` reports both directions (an item appearing and the slot emptying), and every
 sample has `own=true`, so chest traffic is distinguishable.
+
+### Pause was a label, not a pause
+`POST /api/tasks/{id}/pause` set `state = PAUSED` and answered "Task 6 paused" while the loop kept
+printing 7 lines per 3 seconds - full speed. Nothing on the execution path ever read the flag:
+`wait()` was a bare `Thread.sleep`, and neither `while` nor `for` checked state.
+
+Fixed with `Task.awaitIfPaused()`, a ThreadLocal lookup of the running task that `wait()`,
+`while` and `for` call each iteration. The task registers itself in `execute()` and clears the
+ThreadLocal in a `finally`. It polls every 50ms rather than using a monitor so that Stop, which
+arrives on the API thread, still kills a paused script.
+
+`TaskPauseTest` holds all three properties: a paused loop stops advancing, resume continues it, and
+a paused task can still be stopped. Full suite 93/93.
