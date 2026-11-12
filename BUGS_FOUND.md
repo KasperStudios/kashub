@@ -789,3 +789,20 @@ a paused task can still be stopped. Full suite 93/93.
 Confirmed live (JAR 12:18, client 12:19): a `while (true)` loop printing every 400ms produced
 +8 lines per 3s while running, **+0 lines over 4s while paused**, +8 again after resume, and +0
 after stop. Pause now blocks execution instead of relabelling it.
+
+## Launcher bridge bugs (found while driving the client through its API)
+
+1. **`disconnect` reports success and does nothing.** `POST /api/bot/disconnect` answers
+   `{"ok": true, "status": "disconnected"}` while `status` still says `in_game: true` at the same
+   coordinates. `doDisconnect` wraps the reflective `Minecraft.disconnect(...)` call in
+   `catch (Throwable ignored)`, so an unresolvable method or an exception is indistinguishable from
+   success. It should resolve the method once, log when it cannot, and fail the RPC.
+2. **`connect_server` blocks the render thread and freezes the game.** The RPC runs
+   `ConnectScreen.startConnecting(...)` on whatever thread handles the message, and the connect
+   screen spins its own loop on the render thread; the log stops at
+   `Connecting to server 'localhost:14885'...` and the client stops responding entirely — even
+   `/api/bot/status` times out. The call has to be marshalled onto the client thread and return
+   immediately, with progress reported by polling `status`.
+
+Note: `connect_server` is a multiplayer connect, so it is not a way into a single-player world —
+the instance boots straight into the world anyway.
