@@ -195,4 +195,19 @@ public class SystemObject extends Value implements Documentable {
         docs.put("eval(code)", "Executes KasHub script code dynamically (requires eval permission).");
         return docs;
     }
+    @Override
+    public Map<String, String> getMethodExamples() {
+        Map<String, String> ex = new java.util.LinkedHashMap<>();
+        ex.put("print(message)", "System.print(\"hello\")");
+        ex.put("log(message)", "System.log(\"debug info\")");
+        ex.put("wait(ms)", "System.wait(1000)\nSystem.print(\"1 second later\")");
+        ex.put("time()", "System.print(System.time())");
+        ex.put("exit()", "System.exit()");
+        ex.put("console(command)", "System.console(\"help\")");
+        ex.put("openFile(path)", "System.openFile(\"~/ponos.kh\")");
+        ex.put("gc()", "System.gc()");
+        ex.put("memory()", "System.print(System.memory())");
+        ex.put("eval(code)", "System.eval(\"System.print(1 + 1)\")");
+        return ex;
+    }
 }

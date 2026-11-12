@@ -173,4 +173,16 @@ public class WorldObject extends Value implements Documentable {
         docs.put("defineRecipe(type, id, ...)", "Registers or removes a custom recipe (requires SERVER origin).");
         return docs;
     }
+    @Override
+    public Map<String, String> getMethodExamples() {
+        Map<String, String> ex = new java.util.LinkedHashMap<>();
+        ex.put("getBlock(x, y, z)", "System.print(world.getBlock(100, 64, 200))");
+        ex.put("getTime()", "System.print(world.getTime())");
+        ex.put("getWeather()", "if world.getWeather() == \"rain\" {\n  System.print(\"take shelter\")\n}");
+        ex.put("radar([radius=10])", "System.print(world.radar(15))");
+        ex.put("viewAscii([w=36, h=18, fov=70])", "System.print(world.viewAscii())");
+        ex.put("visor([w, h, fov])", "System.print(world.visor(48, 24, 80))");
+        ex.put("defineRecipe(type, id, ...)", "world.defineRecipe(\"remove\", \"minecraft:stick\")");
+        return ex;
+    }
 }

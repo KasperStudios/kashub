@@ -571,4 +571,41 @@ the feature pretended to work in a pack with no CC installed.
 
 ---
 
+## Bug: Docs dialog content was hand-written and COPY copied everything (FIXED 2026-11-12)
+
+**Symptom:** the in-game Docs dialog did not reflect what the engine actually supports. Object
+sections only listed `Usage: player.moveTo(...)` lines, so COPY could not yield a runnable
+snippet, and the section-wide COPY button concatenated every fenced block of a page at once.
+
+**Root cause:** object sections were assembled from the method *map* only — no examples existed
+anywhere in the model (`Documentable` had no per-method snippet), so the GUI had nothing to copy
+per method and fell back to one section-wide button.
+
+**Fix:**
+- `Documentable.getMethodExamples()` (default empty) lets every object declare runnable snippets.
+- All 9 built-in objects (player, world, inventory, System, Game, scanner, term, vfs, vision)
+  now provide examples for their full method set.
+- `ObjectDoc.exampleFor(signature)` returns the declared example, and otherwise generates a real
+  call from the signature (`moveTo(x, y, z)` -> `player.moveTo(0, 0, 0)`), dropping optional
+  `[param]` entries so nothing unusable is copied.
+- Generated sections fence each snippet behind an `@@example:` marker, and `DocsDialog` renders a
+  per-method COPY button there; the section-wide button now only copies untagged markdown blocks.
+
+**Tested:** `ObjectDocTest` (11 tests) covers declared-vs-generated snippets, placeholder
+substitution, optional-parameter dropping, marker placement and fence pairing. Full suite 75/75.
+
+---
+
+## Bug: DocumentationManager failed to class-load before mod init (FIXED 2026-11-12)
+
+**Symptom:** `ExceptionInInitializerError: KHWrapper not initialized!` whenever docs logic was
+touched before the mod entry point ran (surfaced first in unit tests).
+
+**Root cause:** `DOCS_DIR` was a `static final` field calling `KHWrapper.get()` during class
+initialisation, so merely loading the class required a live Minecraft environment.
+
+**Fix:** replaced it with a lazy `docsDir()` accessor used only inside `loadFromDisk()`.
+
+---
+
 **Все критичные баги исправлены!** ✅

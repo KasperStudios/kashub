@@ -91,4 +91,12 @@ public class GameObject extends Value implements Documentable {
         docs.put("setFov(value)", "Changes the player's Field of View (FOV).");
         return docs;
     }
+    @Override
+    public Map<String, String> getMethodExamples() {
+        Map<String, String> ex = new java.util.LinkedHashMap<>();
+        ex.put("setGamma(value)", "Game.setGamma(10)");
+        ex.put("fullBright()", "Game.fullBright()");
+        ex.put("setFov(value)", "Game.setFov(90)");
+        return ex;
+    }
 }

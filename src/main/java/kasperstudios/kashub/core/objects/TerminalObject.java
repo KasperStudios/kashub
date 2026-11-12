@@ -108,4 +108,18 @@ public class TerminalObject extends Value implements Documentable {
         docs.put("setPrompt(prompt)", "Sets the terminal prompt string (requires sudo).");
         return docs;
     }
+    @Override
+    public Map<String, String> getMethodExamples() {
+        Map<String, String> ex = new java.util.LinkedHashMap<>();
+        ex.put("currentDir()", "System.print(term.currentDir())");
+        ex.put("setCurrentDir(path)", "term.setCurrentDir(\"/\")");
+        ex.put("hasSudo()", "System.print(term.hasSudo())");
+        ex.put("hasSu()", "System.print(term.hasSu())");
+        ex.put("execute(command)", "term.execute(\"ls\")");
+        ex.put("get(key)", "System.print(term.get(\"user\"))");
+        ex.put("set(key, value)", "term.set(\"user\", \"admin\")");
+        ex.put("getPrompt()", "System.print(term.getPrompt())");
+        ex.put("setPrompt(prompt)", "term.setPrompt(\"kashub> \")");
+        return ex;
+    }
 }

@@ -253,4 +253,15 @@ public class VisionObject extends Value implements Documentable {
         docs.put("canSee(type, [maxDist])", "Returns true if an entity whose ID contains 'type' is within 'maxDist'.");
         return docs;
     }
+    @Override
+    public Map<String, String> getMethodExamples() {
+        Map<String, String> ex = new java.util.LinkedHashMap<>();
+        ex.put("getTarget()", "target = vision.getTarget()\nSystem.print(target)");
+        ex.put("getNearest(type, [maxDist], [targetPart])", "entity = vision.getNearest(\"minecraft:zombie\", 32)\nSystem.print(entity)");
+        ex.put("nearest(type, ...)", "entity = vision.nearest(\"minecraft:cow\", 16)");
+        ex.put("isLookingAt(targetId, [maxDist])", "if vision.isLookingAt(\"minecraft:zombie\", 16) {\n  System.print(\"aimed\")\n}");
+        ex.put("count(type, [maxDist])", "System.print(vision.count(\"minecraft:zombie\", 32))");
+        ex.put("canSee(type, [maxDist])", "if vision.canSee(\"minecraft:creeper\", 16) {\n  System.print(\"danger\")\n}");
+        return ex;
+    }
 }

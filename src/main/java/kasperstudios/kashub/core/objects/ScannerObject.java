@@ -218,4 +218,14 @@ public class ScannerObject extends Value implements Documentable {
         docs.put("isAir(x, y, z)", "Returns true if the block at the specified coordinates is air.");
         return docs;
     }
+    @Override
+    public Map<String, String> getMethodExamples() {
+        Map<String, String> ex = new java.util.LinkedHashMap<>();
+        ex.put("blocks(type, [radius])", "System.print(scanner.blocks(\"minecraft:oak_log\", 8))");
+        ex.put("entities(type, [radius])", "System.print(scanner.entities(\"minecraft:zombie\", 16))");
+        ex.put("getBlock(x, y, z)", "System.print(scanner.getBlock(100, 64, 200))");
+        ex.put("isSolid(x, y, z)", "if scanner.isSolid(100, 64, 200) {\n  System.print(\"blocked\")\n}");
+        ex.put("isAir(x, y, z)", "if scanner.isAir(100, 64, 200) {\n  System.print(\"empty\")\n}");
+        return ex;
+    }
 }

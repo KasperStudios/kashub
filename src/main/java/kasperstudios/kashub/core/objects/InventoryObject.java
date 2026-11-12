@@ -414,4 +414,25 @@ public class InventoryObject extends Value implements Documentable {
         docs.put("select(itemName)", "Finds the specified item and selects it in the hotbar, swapping it if necessary.");
         return docs;
     }
+    @Override
+    public Map<String, String> getMethodExamples() {
+        Map<String, String> ex = new java.util.LinkedHashMap<>();
+        ex.put("count(itemName)", "System.print(inventory.count(\"minecraft:bread\"))");
+        ex.put("getItems()", "items = inventory.getItems()\nSystem.print(items)");
+        ex.put("getEmptySlots()", "System.print(inventory.getEmptySlots())");
+        ex.put("drop(slot, [dropAll])", "inventory.drop(0)");
+        ex.put("swap(slot1, slot2)", "inventory.swap(0, 1)");
+        ex.put("equip(slot)", "inventory.equip(0)");
+        ex.put("use(itemName)", "inventory.use(\"minecraft:bread\")");
+        ex.put("craft(itemName, count)", "inventory.craft(\"minecraft:stick\", 4)");
+        ex.put("check()", "System.print(inventory.check())");
+        ex.put("find(itemName)", "slot = inventory.find(\"minecraft:bread\")\nSystem.print(slot)");
+        ex.put("isContainerOpen()", "if inventory.isContainerOpen() {\n  System.print(\"chest open\")\n}");
+        ex.put("containerTransferAll()", "inventory.containerTransferAll()");
+        ex.put("closeContainer()", "inventory.closeContainer()");
+        ex.put("has(itemName)", "if inventory.has(\"minecraft:bread\") {\n  System.print(\"have food\")\n}");
+        ex.put("offhand(itemName)", "inventory.offhand(\"minecraft:shield\")");
+        ex.put("select(itemName)", "inventory.select(\"minecraft:bread\")");
+        return ex;
+    }
 }

@@ -18,9 +18,26 @@ import java.util.stream.Collectors;
  * loading from files and generating directly from code and live registries.
  */
 public class DocumentationManager {
+
+    /**
+     * Prefix that tags the code fence directly following it as the example of one method.
+     *
+     * <p>The docs dialog reads this marker to place a COPY button per method instead of one
+     * section-wide button that copies every snippet at once.
+     */
+    public static final String EXAMPLE_MARKER = "@@example:";
     private static final Map<String, DocSection> staticSections = new LinkedHashMap<>();
     private static final Map<String, ObjectDoc> objectDocs = new LinkedHashMap<>();
-    private static final Path DOCS_DIR = KHWrapper.get().getConfigDir().resolve("kashub/docs");
+    /**
+     * Docs directory, resolved lazily.
+     *
+     * <p>Resolving it eagerly in a static field forced {@code KHWrapper.init()} to have already
+     * happened at class-load time, which threw {@code ExceptionInInitializerError} anywhere the
+     * docs logic was used before the mod entry point ran (including unit tests).
+     */
+    private static Path docsDir() {
+        return KHWrapper.get().getConfigDir().resolve("kashub/docs");
+    }
 
     public static void initialize() {
         staticSections.clear();
@@ -93,8 +110,9 @@ public class DocumentationManager {
     }
 
     private static void loadFromDisk() {
-        if (!Files.exists(DOCS_DIR)) return;
-        try (var stream = Files.list(DOCS_DIR)) {
+        Path dir = docsDir();
+        if (!Files.exists(dir)) return;
+        try (var stream = Files.list(dir)) {
             stream.filter(p -> {
                 String name = p.getFileName().toString();
                 return name.endsWith(".md") && !name.equalsIgnoreCase("README.md") && !name.equalsIgnoreCase("DOCUMENTATION_SUMMARY.md");
@@ -164,7 +182,8 @@ public class DocumentationManager {
         };
 
         for (Documentable doc : objs) {
-            registerObject(doc.getObjectName(), doc.getObjectDescription(), doc.getMethodDescriptions());
+            registerObject(doc.getObjectName(), doc.getObjectDescription(),
+                    doc.getMethodDescriptions(), doc.getMethodExamples());
         }
 
         // Global helpers defined inline in Interpreter
@@ -191,6 +210,16 @@ public class DocumentationManager {
 
     public static void registerObject(String name, String description, Map<String, String> methods) {
         objectDocs.put(name, new ObjectDoc(name, description, methods));
+    }
+
+    /**
+     * Registers a documentable object together with its copyable per-method snippets.
+     *
+     * @param examples runnable snippets keyed by method signature; may be empty
+     */
+    public static void registerObject(String name, String description, Map<String, String> methods,
+                                      Map<String, String> examples) {
+        objectDocs.put(name, new ObjectDoc(name, description, methods, examples));
     }
 
     public static String getMemberDoc(String objectName, String methodName) {
@@ -259,7 +288,7 @@ public class DocumentationManager {
         return all;
     }
 
-    private static DocSection generateSingleObjectSection(ObjectDoc obj) {
+    static DocSection generateSingleObjectSection(ObjectDoc obj) {
         List<String> lines = new ArrayList<>();
         lines.add("# 📦 " + obj.name.toUpperCase() + " Object");
         lines.add("");
@@ -271,7 +300,12 @@ public class DocumentationManager {
         for (Map.Entry<String, String> method : obj.methods.entrySet()) {
             lines.add("### " + obj.name + "." + method.getKey());
             lines.add(method.getValue());
-            lines.add("Usage: " + obj.name + "." + method.getKey());
+            // The snippet is fenced with an explicit marker so the per-method COPY button
+            // can pick out exactly this call instead of the whole section.
+            lines.add(EXAMPLE_MARKER + method.getKey());
+            lines.add("```");
+            lines.add(obj.exampleFor(method.getKey()));
+            lines.add("```");
             lines.add("");
         }
 
@@ -381,11 +415,76 @@ public class DocumentationManager {
         public final String name;
         public final String description;
         public final Map<String, String> methods;
+        /** Runnable snippets per method signature; empty when none were declared. */
+        public final Map<String, String> examples;
 
         public ObjectDoc(String name, String description, Map<String, String> methods) {
+            this(name, description, methods, Collections.emptyMap());
+        }
+
+        public ObjectDoc(String name, String description, Map<String, String> methods,
+                         Map<String, String> examples) {
             this.name = name;
             this.description = description;
             this.methods = methods;
+            this.examples = examples;
+        }
+
+        /**
+         * Returns a runnable snippet for one method signature.
+         *
+         * <p>An explicitly declared example always wins. Otherwise the signature is turned into a
+         * real call ({@code moveTo(x, y, z)} -> {@code player.moveTo(1, 2, 3)}), so the Copy button
+         * always yields something the user can run instead of empty text.
+         */
+        public String exampleFor(String signature) {
+            String declared = examples.get(signature);
+            if (declared != null && !declared.isBlank()) return declared;
+            return buildCall(name, signature);
+        }
+
+        private static String buildCall(String objectName, String signature) {
+            if (signature == null || signature.isBlank()) return objectName;
+
+            int open = signature.indexOf('(');
+            String methodName = open >= 0 ? signature.substring(0, open) : signature;
+            String args = open >= 0 ? signature.substring(open + 1, Math.max(open + 1, signature.lastIndexOf(')'))) : "";
+
+            StringBuilder call = new StringBuilder(objectName).append('.').append(methodName).append('(');
+            if (!args.isBlank()) {
+                String[] parts = args.split(",");
+                for (int i = 0; i < parts.length; i++) {
+                    String param = parts[i].trim();
+                    // Optional parameters are shown as [name]; leave those out of the generated call.
+                    if (param.startsWith("[") || param.isBlank()) break;
+                    if (i > 0) call.append(", ");
+                    call.append(placeholderFor(param));
+                }
+            }
+            return call.append(')').toString();
+        }
+
+        private static String placeholderFor(String param) {
+            String lower = param.toLowerCase(Locale.ROOT);
+            int eq = lower.indexOf('=');
+            if (eq >= 0) lower = lower.substring(0, eq).trim();
+
+            if (lower.equals("x") || lower.equals("y") || lower.equals("z")
+                    || lower.equals("dx") || lower.equals("dy") || lower.equals("dz")) {
+                return "0";
+            }
+            if (lower.contains("radius")) return "3";
+            if (lower.contains("entity")) return "\"zombie\"";
+            if (lower.contains("block")) return "\"stone\"";
+            if (lower.contains("item")) return "\"diamond\"";
+            if (lower.contains("msg") || lower.contains("message")) return "\"hello\"";
+            if (lower.contains("name")) return "\"name\"";
+            if (lower.contains("path")) return "\"~/file.kh\"";
+            if (lower.contains("action")) return "\"forward\"";
+            if (lower.contains("type")) return "\"press\"";
+            if (lower.contains("value") || lower.contains("level") || lower.contains("amount")) return "1";
+            if (lower.contains("tag")) return "\"minecraft:logs\"";
+            return "0";
         }
     }
 }

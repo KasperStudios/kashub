@@ -4,6 +4,7 @@ import kasperstudios.kashub.core.Command;
 import kasperstudios.kashub.core.Registry;
 import kasperstudios.kashub.core.types.KHType;
 import kasperstudios.khgui.core.ThemeManager;
+import kasperstudios.kashub.util.CopyFlash;
 import kasperstudios.kashub.util.DocumentationManager;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
@@ -60,9 +61,13 @@ public class DocsDialog extends Screen {
         }
     }
 
-    /** Clipboard confirmation toast text and its remaining lifetime in ms. */
-    private String copyToast = "";
-    private long copyToastUntil = 0L;
+    /**
+     * Confirmation state for COPY buttons.
+     *
+     * <p>A dialog-wide flag made every button flip to "COPIED" at once, so the state is now keyed
+     * by the copied snippet and only that button confirms.
+     */
+    private final CopyFlash copyFlash = new CopyFlash();
 
     private static final int SIDEBAR_WIDTH = 160;
     private static final int HEADER_HEIGHT = 70;
@@ -308,11 +313,11 @@ public class DocsDialog extends Screen {
         boolean inCodeBlock = false;
         copyHotspots.clear();
 
-        // "Copy example" affordance: one button per section, pinned to the content header so it
-        // stays reachable regardless of scroll. Copies every fenced code block of the section.
-        String sectionCode = extractCodeBlocks(section);
+        // Section-wide COPY stays for hand-written markdown blocks only; generated method
+        // examples get their own button so a click copies exactly one runnable call.
+        String sectionCode = extractUntaggedCodeBlocks(section);
         if (!sectionCode.isEmpty()) {
-            String label = (copyToastUntil > System.currentTimeMillis()) ? copyToast : "COPY EXAMPLE";
+            String label = labelFor(sectionCode, "COPY EXAMPLE");
             int btnW = font.width(label) + 16;
             int btnH = 14;
             int btnX = dx + contentWidth - 20 - btnW;
@@ -325,9 +330,18 @@ public class DocsDialog extends Screen {
             copyHotspots.add(new CopyHotspot(btnX, btnY, btnX + btnW, btnY + btnH, sectionCode));
         }
 
+        // Signature of the method whose example fence comes next, or null.
+        String pendingExample = null;
+
         for (String line : section.lines) {
             int color = theme.getPrimaryText();
             int xOffset = 14 - scrollX;
+
+            if (line.startsWith(DocumentationManager.EXAMPLE_MARKER)) {
+                pendingExample = line.substring(DocumentationManager.EXAMPLE_MARKER.length()).trim();
+                continue;
+            }
+
             String processedLine = cleanMarkdown(line);
             if (processedLine.isEmpty() && !line.isEmpty()) {
                 continue; // Skip empty stripped table markers
@@ -346,7 +360,26 @@ public class DocsDialog extends Screen {
                 int codeBg = 0x55000000;
                 int codeBorder = theme.getPrimaryAccent() & 0x88FFFFFF;
                 if (y > dy - lineHeight && y < dy + contentHeight) {
-                    context.fill(dx + xOffset - 4, y - 1, dx + contentWidth - 20, y + lineHeight - 1, codeBg);
+                    int stripRight = dx + contentWidth - 20;
+                    // Per-method COPY button occupies the right edge of the snippet strip.
+                    if (pendingExample != null) {
+                        String label = labelFor(line, "COPY");
+                        int btnW = font.width(label) + 10;
+                        int btnH = lineHeight - 4;
+                        int btnX = stripRight - btnW - 2;
+                        int btnY = y - 1;
+                        boolean hovered = mouseX >= btnX && mouseX < btnX + btnW
+                                && mouseY >= btnY && mouseY < btnY + btnH;
+                        // Only the snippet that was just copied turns green, not every button.
+                        boolean flashed = copyFlash.isActive(line, System.currentTimeMillis());
+                        context.fill(btnX, btnY, btnX + btnW, btnY + btnH,
+                                hovered || flashed ? theme.getPrimaryAccent() : (theme.getPrimaryAccent() & 0x44FFFFFF));
+                        context.renderOutline(btnX, btnY, btnW, btnH, theme.getPrimaryAccent());
+                        context.drawString(font, Component.literal(label), btnX + 5, btnY + 2, 0xFFFFFF, false);
+                        copyHotspots.add(new CopyHotspot(btnX, btnY, btnX + btnW, btnY + btnH, line));
+                        stripRight = btnX - 4;
+                    }
+                    context.fill(dx + xOffset - 4, y - 1, stripRight, y + lineHeight - 1, codeBg);
                     context.fill(dx + xOffset - 4, y - 1, dx + xOffset - 2, y + lineHeight - 1, codeBorder);
                     context.drawString(font, Component.literal(line), dx + xOffset + 4, y, 0xFFE0E0E0, false);
                 }
@@ -415,6 +448,31 @@ public class DocsDialog extends Screen {
     }
 
     /**
+     * Collects fenced code blocks of a section that are <em>not</em> tagged as a method example.
+     *
+     * <p>Generated method examples carry an {@code @@example:} marker and get their own COPY
+     * button; this method feeds the section-wide button so it never dumps every snippet at once.
+     */
+    private String extractUntaggedCodeBlocks(DocSection section) {
+        StringBuilder sb = new StringBuilder();
+        boolean inCode = false;
+        boolean tagged = false;
+        for (String line : section.lines) {
+            if (line.startsWith(DocumentationManager.EXAMPLE_MARKER)) {
+                tagged = true;
+                continue;
+            }
+            if (line.trim().startsWith("```")) {
+                inCode = !inCode;
+                if (!inCode) tagged = false;
+                continue;
+            }
+            if (inCode && !tagged) sb.append(line).append('\n');
+        }
+        return sb.toString().trim();
+    }
+
+    /**
      * Collects every fenced code block ({@code ```} delimited) of a section.
      * Used by the Copy Example action so a single click yields a runnable snippet.
      */
@@ -434,8 +492,18 @@ public class DocsDialog extends Screen {
     private void copyToClipboard(String text) {
         Minecraft.getInstance().keyboardHandler.setClipboard(text);
         int lines = text.isEmpty() ? 0 : text.split("\n", -1).length;
-        copyToast = "COPIED " + lines + (lines == 1 ? " LINE" : " LINES");
-        copyToastUntil = System.currentTimeMillis() + 1500L;
+        String toast = "COPIED " + lines + (lines == 1 ? " LINE" : " LINES");
+        copyFlash.record(text, toast, System.currentTimeMillis(), 1500L);
+    }
+
+    /**
+     * Label for one COPY button, showing the confirmation only on the snippet just copied.
+     *
+     * @param code the snippet this button would copy
+     * @return "COPIED" on the button that just copied, otherwise its idle label
+     */
+    private String labelFor(String code, String idleLabel) {
+        return copyFlash.labelFor(code, idleLabel, System.currentTimeMillis());
     }
 
     private int calculateSectionHeight(DocSection section) {

@@ -598,4 +598,36 @@ public class PlayerObject extends Value implements Documentable {
         docs.put("chat(message)", "Sends a chat message or command.");
         return docs;
     }
+
+    @Override
+    public Map<String, String> getMethodExamples() {
+        Map<String, String> ex = new java.util.LinkedHashMap<>();
+        ex.put("moveTo(x, y, z, [radius], [relative])", "player.moveTo(100, 64, 200)");
+        ex.put("moveBy(dx, dy, dz, [radius])", "player.moveBy(0, 0, 10)");
+        ex.put("stopMove()", "player.stopMove()");
+        ex.put("isMoveActive()", "if player.isMoveActive() {\n  System.print(\"still moving\")\n}");
+        ex.put("moveWait(x, y, z)", "player.moveWait(100, 64, 200)\nSystem.print(\"arrived\")");
+        ex.put("input(action, type)", "player.input(\"forward\", \"press\")");
+        ex.put("attack([entity])", "player.attack()");
+        ex.put("getPos()", "pos = player.getPos()\nSystem.print(pos.x)");
+        ex.put("getX()", "System.print(player.getX())");
+        ex.put("getY()", "System.print(player.getY())");
+        ex.put("getZ()", "System.print(player.getZ())");
+        ex.put("distanceTo(x, y, z)", "System.print(player.distanceTo(0, 64, 0))");
+        ex.put("jump()", "player.jump()");
+        ex.put("getHealth()", "System.print(player.getHealth())");
+        ex.put("getHunger()", "System.print(player.getHunger())");
+        ex.put("getName()", "System.print(player.getName())");
+        ex.put("getYaw()", "System.print(player.getYaw())");
+        ex.put("getPitch()", "System.print(player.getPitch())");
+        ex.put("mine(x, y, z)", "player.mine(100, 64, 200)");
+        ex.put("eat()", "if player.getHunger() < 15 {\n  player.eat()\n}");
+        ex.put("breakBlock([x, y, z])", "player.breakBlock()");
+        ex.put("interact(x, y, z)", "player.interact(100, 64, 200)");
+        ex.put("placeBlock(blockName, [x, y, z])", "player.placeBlock(\"stone\")");
+        ex.put("sprint(boolean)", "player.sprint(true)");
+        ex.put("lookAt(x, y, z)", "player.lookAt(100, 64, 200)");
+        ex.put("chat(message)", "player.chat(\"hello\")");
+        return ex;
+    }
 }

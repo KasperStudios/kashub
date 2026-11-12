@@ -75,4 +75,12 @@ public class VfsObject extends Value implements Documentable {
         docs.put("isDirectory(path)", "Returns true if the specified virtual path is a directory.");
         return docs;
     }
+    @Override
+    public Map<String, String> getMethodExamples() {
+        Map<String, String> ex = new java.util.LinkedHashMap<>();
+        ex.put("list([path])", "System.print(vfs.list(\"/\"))");
+        ex.put("exists(path)", "if vfs.exists(\"/scripts/ponos.kh\") {\n  System.print(\"found\")\n}");
+        ex.put("isDirectory(path)", "System.print(vfs.isDirectory(\"/scripts\"))");
+        return ex;
+    }
 }
