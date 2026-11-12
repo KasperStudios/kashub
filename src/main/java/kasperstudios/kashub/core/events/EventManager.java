@@ -22,6 +22,9 @@ public class EventManager {
     private static final String EVENT_ON_HUNGER = "onHunger";
     private static final String EVENT_ON_DEATH = "onDeath";
     private static final String EVENT_ON_RESPAWN = "onRespawn";
+    private static final String EVENT_ON_JUMP = "onJump";
+    private static final String EVENT_ON_SNEAK = "onSneak";
+    private static final String EVENT_ON_SPRINT = "onSprint";
 
     private static EventManager instance;
 
@@ -51,26 +54,31 @@ public class EventManager {
             "onBlockPlace",
             "onAttack",
             "onPlayerJoin",
-            "onPlayerLeave");
-
-    /**
-     * Events that are declared and can be registered, but nothing fires them yet.
-     * <p>
-     * Registration warns about these so a script cannot look like it is running when it is not.
-     * They need input hooks (jump/sneak/sprint/item-use are not observable from the packet layer
-     * the way block and chat actions are).
-     */
-    private static final Set<String> WIP_EVENTS = Set.of(
+            "onPlayerLeave",
+            // Movement edges come from EventManager's own tick, item use from InteractionMixin,
+            // inventory from the container packets in PlayerListMixin.
             "onJump",
             "onSneak",
             "onSprint",
             "onItemUse",
             "onInventoryChange");
 
+    /**
+     * Events that are declared and can be registered, but nothing fires them yet.
+     * <p>
+     * Registration warns about these so a script cannot look like it is running when it is not.
+     * Empty now that every advertised event has a real fire site; kept so that re-adding a
+     * declaration without a hook is one line here instead of silently lying to scripts.
+     */
+    private static final Set<String> WIP_EVENTS = Set.of();
+
     private float lastHealth = 20.0f;
     private int lastFood = 20;
     private int tickCounter = 0;
     private boolean wasDying = false;
+    private boolean wasJumping = false;
+    private boolean wasSneaking = false;
+    private boolean wasSprinting = false;
 
     private EventManager() {
         initializeDefaultEvents();
@@ -275,6 +283,42 @@ public class EventManager {
             fireEvent(EVENT_ON_HUNGER, hungerData);
         }
         lastFood = currentFood;
+
+        // Movement edges. These are read off the input state every tick rather than hooked, so they
+        // stay in one place with the other player-state events. Edge-triggered: holding space fires
+        // once per actual jump, not once per tick of the press.
+        boolean jumping = player.input.jumping;
+        if (jumping && !wasJumping) {
+            Map<String, Object> jumpData = new HashMap<>();
+            jumpData.put("position_x", player.getX());
+            jumpData.put("position_y", player.getY());
+            jumpData.put("position_z", player.getZ());
+            jumpData.put("onGround", player.onGround());
+            fireEvent(EVENT_ON_JUMP, jumpData);
+        }
+        wasJumping = jumping;
+
+        boolean sneaking = player.isShiftKeyDown();
+        if (sneaking != wasSneaking) {
+            Map<String, Object> sneakData = new HashMap<>();
+            sneakData.put("sneaking", sneaking);
+            sneakData.put("position_x", player.getX());
+            sneakData.put("position_y", player.getY());
+            sneakData.put("position_z", player.getZ());
+            fireEvent(EVENT_ON_SNEAK, sneakData);
+        }
+        wasSneaking = sneaking;
+
+        boolean sprinting = player.isSprinting();
+        if (sprinting != wasSprinting) {
+            Map<String, Object> sprintData = new HashMap<>();
+            sprintData.put("sprinting", sprinting);
+            sprintData.put("position_x", player.getX());
+            sprintData.put("position_y", player.getY());
+            sprintData.put("position_z", player.getZ());
+            fireEvent(EVENT_ON_SPRINT, sprintData);
+        }
+        wasSprinting = sprinting;
 
         // Edge-triggered: the player stays "dead" for several ticks, so firing on the raw boolean
         // ran onDeath every tick of the death screen instead of once per death.

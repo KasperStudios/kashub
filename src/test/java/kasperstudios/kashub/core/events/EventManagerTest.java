@@ -188,9 +188,14 @@ public class EventManagerTest {
                     if (m.group(1) != null) {
                         fired.add(m.group(1));
                     } else {
-                        // EVENT_ON_DEATH -> onDeath
+                        // EVENT_ON_DEATH -> onDeath, EVENT_ON_ITEMUSE -> onItemUse. Lowercasing
+                        // alone gives "onItemuse", so re-derive the name through the constant.
                         String raw = m.group(2).toLowerCase();
-                        fired.add("on" + Character.toUpperCase(raw.charAt(0)) + raw.substring(1));
+                        String name = "on" + Character.toUpperCase(raw.charAt(0)) + raw.substring(1);
+                        for (String candidate : manager.getAvailableEvents()) {
+                            if (candidate.equalsIgnoreCase(name)) { name = candidate; break; }
+                        }
+                        fired.add(name);
                     }
                 }
             }

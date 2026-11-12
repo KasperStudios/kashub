@@ -114,4 +114,28 @@ public class InteractionMixin {
             ScriptLogger.getInstance().error("onAttack hook failed: " + t);
         }
     }
+
+    /**
+     * Item use in the air (right-click with nothing targeted). {@code useItemOn} handles the
+     * "clicked a block" case and already reports onBlockPlace; this covers eating, throwing a pearl,
+     * drawing a bow — anything that never sees a block face.
+     */
+    @Inject(method = "useItem", at = @At("RETURN"))
+    private void kashub$onItemUse(Player player, InteractionHand hand,
+                                  CallbackInfoReturnable<net.minecraft.world.InteractionResult> cir) {
+        try {
+            net.minecraft.world.InteractionResult result = cir.getReturnValue();
+            if (result == null || !result.consumesAction()) return;
+
+            Map<String, Object> data = new HashMap<>();
+            data.put("item", player.getItemInHand(hand).getHoverName().getString());
+            data.put("hand", hand.name().toLowerCase());
+            data.put("position_x", player.getX());
+            data.put("position_y", player.getY());
+            data.put("position_z", player.getZ());
+            EventManager.getInstance().fireEvent("onItemUse", data);
+        } catch (Throwable t) {
+            ScriptLogger.getInstance().error("onItemUse hook failed: " + t);
+        }
+    }
 }

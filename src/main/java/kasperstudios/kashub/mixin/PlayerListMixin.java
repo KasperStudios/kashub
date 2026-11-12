@@ -5,6 +5,9 @@ import kasperstudios.kashub.util.ScriptLogger;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientPacketListener;
 import net.minecraft.network.protocol.game.ClientboundPlayerInfoUpdatePacket;
+import net.minecraft.network.protocol.game.ClientboundContainerSetContentPacket;
+import net.minecraft.network.protocol.game.ClientboundContainerSetSlotPacket;
+import net.minecraft.world.item.ItemStack;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -130,6 +133,45 @@ public class PlayerListMixin {
             }
         } catch (Throwable t) {
             ScriptLogger.getInstance().error("onPlayerLeave hook failed: " + t);
+        }
+    }
+
+    /**
+     * Fires {@code onInventoryChange} when the server pushes a slot or whole-container update.
+     * <p>
+     * A per-tick comparison of the inventory would need a full copy of every slot, and would report
+     * changes the server never confirmed. These two packets are the authoritative "your inventory
+     * just changed" signal. Container id 0 is the player's own inventory; other ids are the chest or
+     * crafting table the player has open, which are reported with that id so a script can ignore them.
+     */
+    @Inject(method = "handleContainerSetSlot", at = @At("TAIL"))
+    private void kashub$onContainerSetSlot(ClientboundContainerSetSlotPacket packet, CallbackInfo ci) {
+        try {
+            Map<String, Object> data = new HashMap<>();
+            ItemStack stack = packet.getItem();
+            data.put("slot", packet.getSlot());
+            data.put("container_id", packet.getContainerId());
+            data.put("own_inventory", packet.getContainerId() == 0);
+            data.put("item", stack.isEmpty() ? "Air" : stack.getHoverName().getString());
+            data.put("count", stack.getCount());
+            EventManager.getInstance().fireEvent("onInventoryChange", data);
+        } catch (Throwable t) {
+            ScriptLogger.getInstance().error("onInventoryChange(slot) hook failed: " + t);
+        }
+    }
+
+    @Inject(method = "handleContainerContent", at = @At("TAIL"))
+    private void kashub$onContainerContent(ClientboundContainerSetContentPacket packet, CallbackInfo ci) {
+        try {
+            Map<String, Object> data = new HashMap<>();
+            data.put("slot", -1);
+            data.put("container_id", packet.getContainerId());
+            data.put("own_inventory", packet.getContainerId() == 0);
+            data.put("item", "");
+            data.put("count", packet.getItems().size());
+            EventManager.getInstance().fireEvent("onInventoryChange", data);
+        } catch (Throwable t) {
+            ScriptLogger.getInstance().error("onInventoryChange(content) hook failed: " + t);
         }
     }
 }

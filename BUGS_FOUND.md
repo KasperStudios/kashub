@@ -728,3 +728,20 @@ still own a registration are now retained; `EventManager.hasRegistrationsForOwne
 
 Two independent `onChat` subscriptions both fired on the same message (`CHAT2[...]` + `T9 ...`),
 confirming handlers do not overwrite each other.
+
+### The last five WIP events are now real
+`onJump`, `onSneak`, `onSprint`, `onItemUse`, `onInventoryChange` were declared and registerable but
+had no fire site — same lie as the six before them, only quieter because registration warned.
+
+- `onJump` / `onSneak` / `onSprint` are read from `player.input` in `EventManager.tick()`. Jump is
+  edge-triggered on the input bit so holding space reports one jump; sneak and sprint report both
+  transitions with an `is_*` flag.
+- `onItemUse` hooks `MultiPlayerGameMode.useItem` at RETURN, filtered by `consumesAction()` so a
+  whiffed right-click does not report. It covers eating, pearls, bows — uses that never hit a block
+  face and therefore never reach `useItemOn`.
+- `onInventoryChange` hooks `handleContainerSetSlot` and `handleContainerSetContent` and reports
+  `container_id` plus `own_inventory` (id 0), so a script can ignore chests and crafters.
+
+`WIP_EVENTS` is now empty. The static test `implementedEventsAreActuallyFired` derives names from
+`EVENT_ON_*` constants, which turned `EVENT_ON_ITEMUSE` into `onItemuse`; it now resolves the name
+against the registry so a constant cannot hide a missing hook.
