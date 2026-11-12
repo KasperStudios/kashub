@@ -44,30 +44,28 @@ public class EventManager {
             EVENT_ON_HEAL,
             EVENT_ON_HUNGER,
             EVENT_ON_DEATH,
-            EVENT_ON_RESPAWN);
-
-    /**
-     * Events that are declared and can be registered, but nothing fires them yet.
-     * <p>
-     * onChat/onBlockBreak/onBlockPlace/onAttack/onPlayerJoin/onPlayerLeave used to sit in
-     * IMPLEMENTED_EVENTS, which was a lie: no code path fired them, so a script registered for
-     * them registered "successfully" and then silently never ran — the worst failure mode, because
-     * it looks like the event fired and the script body was wrong. They are listed here so
-     * registration warns that the event cannot trigger yet.
-     */
-    private static final Set<String> WIP_EVENTS = Set.of(
-            "onJump",
-            "onSneak",
-            "onSprint",
-            "onItemUse",
-            "onInventoryChange",
-            // Declared but no firing path yet (needs a chat/block/player-join packet hook).
+            EVENT_ON_RESPAWN,
+            // Fired from mixins: ChatMixin, InteractionMixin, PlayerListMixin.
             "onChat",
             "onBlockBreak",
             "onBlockPlace",
             "onAttack",
             "onPlayerJoin",
             "onPlayerLeave");
+
+    /**
+     * Events that are declared and can be registered, but nothing fires them yet.
+     * <p>
+     * Registration warns about these so a script cannot look like it is running when it is not.
+     * They need input hooks (jump/sneak/sprint/item-use are not observable from the packet layer
+     * the way block and chat actions are).
+     */
+    private static final Set<String> WIP_EVENTS = Set.of(
+            "onJump",
+            "onSneak",
+            "onSprint",
+            "onItemUse",
+            "onInventoryChange");
 
     private float lastHealth = 20.0f;
     private int lastFood = 20;
