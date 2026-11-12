@@ -114,6 +114,21 @@ public class EventManagerTest {
     }
 
     @Test
+    @DisplayName("A finished task that still owns handlers is not treated as garbage")
+    void subscribingTaskIsRetained() {
+        manager.registerEventScript("onPlayerJoin", "let x = 1", "task:5");
+
+        assertTrue(manager.hasRegistrationsForOwner("task:5"),
+                "an onEvent task still owns its handler after finishing");
+        assertFalse(manager.hasRegistrationsForOwner("task:6"),
+                "an unrelated task owns nothing");
+
+        manager.unregisterByOwner("task:5");
+        assertFalse(manager.hasRegistrationsForOwner("task:5"),
+                "after stopping, the task owns nothing and may be evicted");
+    }
+
+    @Test
     @DisplayName("Unknown event names are reported, not silently accepted")
     void unknownEventRejected() {
         // The interpreter catches Exception per line, so the reject is asserted at the command

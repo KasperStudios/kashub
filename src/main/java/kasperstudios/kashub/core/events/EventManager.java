@@ -319,6 +319,20 @@ public class EventManager {
         return list != null && !list.isEmpty();
     }
 
+    /**
+     * True when any event still has a registration owned by {@code owner}. TaskManager uses this to
+     * decide that a finished task is worth keeping: an onEvent subscription's whole purpose is its
+     * registrations, so evicting it would leave a live handler with no way to stop it.
+     */
+    public boolean hasRegistrationsForOwner(String owner) {
+        for (List<Registration> list : registrations.values()) {
+            for (Registration r : list) {
+                if (r.owner().equals(owner)) return true;
+            }
+        }
+        return false;
+    }
+
     /** How many scripts currently handle the event; used by tests and diagnostics. */
     public int getRegistrationCount(String eventName) {
         List<Registration> list = registrations.get(eventName);

@@ -709,3 +709,9 @@ fired it again for the same uuid (`is_self: true`). Two subscriptions timed two 
 ### Live evidence
 - `JOIN DiromGPT self=true` printed 4× in 200ms on a single join — 2 subscriptions × 2 fire sites.
 - `BREAK Air @ -62,75,-50` — block state was read at `RETURN`, after the break.
+
+### A finishing onEvent task was evicted, orphaning its handler
+`TaskManager.tick()` drops finished tasks after 20s. An `onEvent` script finishes the instant it has
+registered, so the task disappeared from the list while its handler stayed live. The event kept
+firing and the task list showed `total: 0`, leaving the user no way to stop it. Finished tasks that
+still own a registration are now retained; `EventManager.hasRegistrationsForOwner` drives the check.

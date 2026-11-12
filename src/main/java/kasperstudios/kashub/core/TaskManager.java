@@ -1,6 +1,7 @@
 package kasperstudios.kashub.core;
 
 import kasperstudios.kashub.config.KashubConfig;
+import kasperstudios.kashub.core.events.EventManager;
 import kasperstudios.kashub.util.ScriptFileWatcher;
 import kasperstudios.kashub.util.ScriptLogger;
 import kasperstudios.kashub.util.ScriptManager;
@@ -140,6 +141,13 @@ public class TaskManager {
 
             if (task.isFinished() &&
                     System.currentTimeMillis() - task.getLastTickTime() > FINISHED_RETENTION_MS) {
+
+                // A finished onEvent script is not garbage: its registrations are still live and it
+                // is the only handle the user has to stop them. Evicting it left the handler firing
+                // forever with no task left in the list to stop. Keep it while it owns handlers.
+                if (EventManager.getInstance().hasRegistrationsForOwner("task:" + task.getId())) {
+                    continue;
+                }
 
                 if (KashubConfig.getInstance().hotReload && task.getType() == Type.USER) {
                     ScriptFileWatcher.getInstance().unregisterScript(task.getName());
