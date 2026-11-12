@@ -715,3 +715,16 @@ fired it again for the same uuid (`is_self: true`). Two subscriptions timed two 
 registered, so the task disappeared from the list while its handler stayed live. The event kept
 firing and the task list showed `total: 0`, leaving the user no way to stop it. Finished tasks that
 still own a registration are now retained; `EventManager.hasRegistrationsForOwner` drives the check.
+
+### Live confirmation of all six events (JAR 11:40, client 11:40)
+| Event | Evidence |
+|---|---|
+| `onChat` | `CHAT[player] kashub chat test`, `CHAT[system] ...` |
+| `onBlockBreak` | `BREAK Grass Block @-29,85,-9`, `BREAK Short Grass @-30,80,-19` — real names, not `Air` |
+| `onBlockPlace` | `PLACE White Wool` |
+| `onAttack` | `ATTACK Sheep player=false`, `ATTACK Zombie player=false` |
+| `onPlayerJoin` | `JOIN DiromGPT self=true` — exactly one line per join |
+| `onPlayerLeave` | `LEAVE DiromGPT self=true` at 11:36:41 |
+
+Two independent `onChat` subscriptions both fired on the same message (`CHAT2[...]` + `T9 ...`),
+confirming handlers do not overwrite each other.
