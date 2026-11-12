@@ -46,6 +46,10 @@ public class PathfindingService {
     private Vec3 lastTickPlayerPos = null;
     private int stuckTicks = 0;
     private static final int STUCK_THRESHOLD = 40; // 2 seconds
+    /** One re-plan per navigation; a second stall means the target is unreachable. */
+    private boolean replannedForStuck = false;
+    /** Closest approach to the target so far; stuck detection measures progress against it. */
+    private double bestDistToTargetSq = Double.MAX_VALUE;
 
     // Waypoint following
     /** Squared acceptance radius (0.8 blocks) for a waypoint on foot. */
@@ -247,6 +251,7 @@ public class PathfindingService {
         currentPath = path;
         pathIndex = 0;
         stuckTicks = 0;
+        bestDistToTargetSq = Double.MAX_VALUE;
         lastPlayerPos = null;
         lastTickPlayerPos = null;
         flightPath = usesFlight;
@@ -401,6 +406,70 @@ public class PathfindingService {
 
         // Sprinting
         player.setSprinting(useSprint && distSq > 4.0);
+
+        // Stuck detection. Displacement alone is not enough: a player wedged against a block
+        // keeps jumping, and the bounce alone exceeds a per-tick movement threshold, so the old
+        // check never armed and the bot stood there forever. Measure progress towards the target
+        // instead - a bouncing player makes none.
+        if (distToTargetSq < bestDistToTargetSq - 0.01) {
+            bestDistToTargetSq = distToTargetSq;
+            stuckTicks = 0;
+        } else {
+            stuckTicks++;
+        }
+
+        if (stuckTicks >= STUCK_THRESHOLD) {
+            stuckTicks = 0;
+            if (!replannedForStuck) {
+                replannedForStuck = true;
+                bestDistToTargetSq = Double.MAX_VALUE;   // measure the new path from scratch
+                ScriptLogger.getInstance().info("[Pathfinding] No progress for "
+                        + (STUCK_THRESHOLD / 20) + "s at " + player.blockPosition()
+                        + " - re-planning");
+                replanFrom(player.blockPosition());
+            } else {
+                ScriptLogger.getInstance().info("[Pathfinding] Stuck twice at "
+                        + player.blockPosition() + " - giving up");
+                stop();
+            }
+        }
+    }
+
+    /** Re-runs planning from the current block without touching the target. */
+    private void replanFrom(BlockPos from) {
+        BlockPos target = targetPos;
+        float radius = targetRadius;
+        if (target == null) {
+            stop();
+            return;
+        }
+        Minecraft client = Minecraft.getInstance();
+        LocalPlayer player = client.player;
+        if (player == null) return;
+
+        currentRequestId++;                 // invalidate the path we are abandoning
+        isActive = false;
+        currentPath = null;
+        pathIndex = 0;
+        replannedForStuck = false;
+
+        PathOptions options = new PathOptions();
+        options.allowParkour = allowParkour;
+        options.maxFallDistance = maxFallDistance;
+        options.allowSwim = allowSwim;
+
+        List<BlockPos> path = findPath(player.level(), from, target, maxIterations, options);
+        if (path == null || path.isEmpty()) {
+            ScriptLogger.getInstance().info("[Pathfinding] No alternative path - stopping");
+            stop();
+            return;
+        }
+        currentPath = path;
+        pathIndex = 0;
+        targetRadius = radius;
+        flightPath = false;
+        isActive = true;
+        ScriptLogger.getInstance().info("[Pathfinding] Re-planned, " + path.size() + " nodes");
     }
 
     /**
@@ -418,6 +487,8 @@ public class PathfindingService {
         lastPlayerPos = null;
         lastTickPlayerPos = null;
         stuckTicks = 0;
+        bestDistToTargetSq = Double.MAX_VALUE;
+        replannedForStuck = false;
         flightPath = false;
 
         // Clear player input using options keys

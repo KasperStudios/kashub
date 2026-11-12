@@ -806,3 +806,28 @@ after stop. Pause now blocks execution instead of relabelling it.
 
 Note: `connect_server` is a multiplayer connect, so it is not a way into a single-player world —
 the instance boots straight into the world anyway.
+
+## Pathfinding: stuck detection was declared but never armed
+
+`PathfindingService` had `stuckTicks` and `STUCK_THRESHOLD = 40`, but nothing incremented or read
+them. A player wedged on terrain therefore stopped moving while the navigation kept reporting
+itself active — live test: `moveTo` went to `(-51.8, 72.0, -55.4)` and sat there for 45+ seconds
+with no log line at all.
+
+First attempt at a fix measured per-tick displacement and did not work either: a player pressed
+against a block keeps jumping, and a jump moves far more than the 0.05-block threshold every tick,
+so the counter reset constantly. The working rule measures **progress towards the target**: track the
+closest approach and re-plan once when it stops improving for 2 s.
+
+Live result after the fix, same target that used to hang:
+```
+[12:53:45.733] [Pathfinding] No progress for 2s at class_2338{x=-52, y=72, z=-56} - re-planning
+[12:53:46.005] [Pathfinding] No alternative path - stopping
+```
+The player still could not reach that target — it was at the bottom of a pit — but it now fails
+loudly and quickly instead of hanging forever. Pathfinding itself is confirmed working on walkable
+ground: a 5-block `moveTo` reached in 1 s with
+`[Pathfinding] Reached! DistSq: 0.9505 <= 1.0000`.
+
+`StuckDetectionTest` pins the rule: bouncing in place trips it, steady progress never does, drifting
+away trips it, and sub-0.01 jitter does not count as progress.
