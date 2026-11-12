@@ -152,6 +152,26 @@ public class EventManager {
         if (list.isEmpty()) registrations.remove(eventName);
     }
 
+    /**
+     * Removes every registration owned by {@code owner} across all events. Task.stop() calls this so
+     * a stopped script stops reacting; before it existed, stopping a task left its handlers live.
+     */
+    public int unregisterByOwner(String owner) {
+        int removed = 0;
+        for (Map.Entry<String, List<Registration>> entry : registrations.entrySet()) {
+            List<Registration> list = entry.getValue();
+            int before = list.size();
+            list.removeIf(r -> r.owner().equals(owner));
+            removed += before - list.size();
+        }
+        registrations.entrySet().removeIf(e -> e.getValue().isEmpty());
+        if (removed > 0) {
+            kasperstudios.kashub.util.ScriptLogger.getInstance().debug(
+                    "EventManager: unregistered " + removed + " handler(s) for " + owner);
+        }
+        return removed;
+    }
+
     public void registerHandler(String eventName, EventHandler handler) {
         handlers.computeIfAbsent(eventName, k -> new ArrayList<>()).add(handler);
     }

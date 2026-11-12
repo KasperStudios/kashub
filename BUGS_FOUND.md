@@ -685,3 +685,27 @@ of `event_position_x`), not a mod defect.
 **Not all bugs are fixed.** Working now: tick/damage/heal/hunger/death/respawn. Declared but
 inert and warned about at registration: onChat, onBlockBreak, onBlockPlace, onAttack,
 onPlayerJoin, onPlayerLeave, onJump, onSneak, onSprint, onItemUse, onInventoryChange.
+
+## 2026-11-12 (later) — event handlers leaked and duplicated
+
+### Stopping a script did not stop its events
+`Task.stop()` interrupted the thread and cleared player input but left every `EventManager`
+registration in place. A `onTick` handler belonging to a stopped script kept printing on every
+tick, and starting the script again added a second live copy of the same handler. Registrations are
+now dropped by owner in `Task.stop()`; a script that simply finishes goes through `markFinished()`
+and keeps its handlers, which is what an `onEvent` subscription depends on.
+
+### Every run of an event script leaked a handler
+`OnEventCommand.ownerOf()` fell back to `"script:" + System.identityHashCode(ctx)`. A fresh context
+is created per task, so the owner was different on every run, the "replace my own registration"
+logic never matched, and handlers accumulated. `Task` now seeds `EVENT_OWNER = "task:<id>"`, which is
+stable for the life of the task.
+
+### onPlayerJoin fired twice for the local player
+`handleLogin` fired it explicitly for self, and the `ADD_PLAYER` branch of `handlePlayerInfoUpdate`
+fired it again for the same uuid (`is_self: true`). Two subscriptions timed two fires produced four
+`JOIN` lines per join. Self entries are now skipped in the tab-list branch.
+
+### Live evidence
+- `JOIN DiromGPT self=true` printed 4× in 200ms on a single join — 2 subscriptions × 2 fire sites.
+- `BREAK Air @ -62,75,-50` — block state was read at `RETURN`, after the break.

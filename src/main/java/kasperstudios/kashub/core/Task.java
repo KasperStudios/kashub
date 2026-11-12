@@ -53,6 +53,11 @@ public class Task {
         this.context.setSudo(sudo);
         this.context.setSu(su);
         this.context.setVariable("SCRIPT_NAME", Value.of(name));
+        // Stable per-task identity: OnEventCommand uses this as the registration owner, so a script
+        // that registers the same event twice replaces its own handler instead of stacking one more
+        // copy every time it runs. Without it the owner was identityHashCode(ctx), which differs on
+        // every start and made old handlers impossible to remove.
+        this.context.setVariable("EVENT_OWNER", Value.of("task:" + id));
         this.context.setVariable("SCRIPT_PATH", Value.of(name + ".kh"));
         
         // Pass arguments to the script
@@ -167,6 +172,12 @@ public class Task {
         }
 
         context.stop();
+
+        // A stopped script must stop reacting to events; leaving its registrations behind meant a
+        // 'stopped' handler kept printing on every tick, and restarting the script added a second
+        // live copy. Note this only runs on an explicit stop: a script that simply finishes goes
+        // through markFinished() instead, so an onEvent subscription's handlers survive normally.
+        kasperstudios.kashub.core.events.EventManager.getInstance().unregisterByOwner("task:" + id);
 
         // Clean up navigation and player input
         NavigationAPI.getInstance().stopMovement();

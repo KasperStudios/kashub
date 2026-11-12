@@ -86,6 +86,34 @@ public class EventManagerTest {
     }
 
     @Test
+    @DisplayName("Stopping a task removes the handlers it registered")
+    void stoppedTaskStopsReacting() {
+        manager.registerEventScript("onTick", "let x = 1", "task:7");
+        manager.registerEventScript("onChat", "let y = 2", "task:7");
+        manager.registerEventScript("onTick", "let z = 3", "task:8");
+
+        int removed = manager.unregisterByOwner("task:7");
+
+        assertEquals(2, removed, "both of task 7's registrations should go");
+        assertEquals(0, manager.getRegistrationCount("onChat"),
+                "a stopped script must not keep answering chat");
+        assertEquals(1, manager.getRegistrationCount("onTick"),
+                "another task's handler on the same event must survive");
+    }
+
+    @Test
+    @DisplayName("Re-running the same event script replaces its handler instead of stacking")
+    void sameTaskReRegistersCleanly() {
+        // Owner is per-task, so running the block twice must leave exactly one handler. The old
+        // owner was identityHashCode(ctx), which changed on every start and accumulated forever.
+        manager.registerEventScript("onTick", "let a = 1", "task:1");
+        manager.registerEventScript("onTick", "let a = 2", "task:1");
+
+        assertEquals(1, manager.getRegistrationCount("onTick"),
+                "re-running a task must not add a second copy of its handler");
+    }
+
+    @Test
     @DisplayName("Unknown event names are reported, not silently accepted")
     void unknownEventRejected() {
         // The interpreter catches Exception per line, so the reject is asserted at the command

@@ -60,11 +60,15 @@ public class PlayerListMixin {
             if (!addsPlayers) return;
 
             for (ClientboundPlayerInfoUpdatePacket.Entry entry : packet.newEntries()) {
+                // Self is already reported by the handleLogin hook above; firing here too makes
+                // every script see its own join twice.
+                if (client.player.getUUID().equals(entry.profileId())) continue;
+
                 Map<String, Object> data = new HashMap<>();
                 String name = entry.profile() != null ? entry.profile().getName() : String.valueOf(entry.profileId());
                 data.put("player", name);
                 data.put("uuid", entry.profileId().toString());
-                data.put("is_self", client.player.getUUID().equals(entry.profileId()));
+                data.put("is_self", false);
                 EventManager.getInstance().fireEvent("onPlayerJoin", data);
             }
         } catch (Throwable t) {
