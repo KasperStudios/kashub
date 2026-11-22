@@ -333,7 +333,9 @@ The following directories contain adjacent projects used by Kashub:
 
 ## 10. Live In-Game Testing Pipeline (UnAI Integration)
 
-To test features that cannot be verified by headless unit tests (GUI, pathfinding, movement, live network packet events, client crashes), use the local **UnAI** Minecraft automation platform.
+> **Scope & Availability:** UnAI is an author-local testing harness (configured on the author's workstation at `~/.unai` or cloned from the author's GitHub). It is **optional** and **not** a hard dependency for CI or third-party builds. If `~/.unai` or the `unai` MCP server is absent, CI and external contributors fall back to the standard `./gradlew test` suite and manual verification.
+
+To test features that cannot be verified by headless unit tests (GUI, pathfinding, movement, live network packet events, client crashes), use the local **UnAI** Minecraft automation platform when available.
 
 ### 10.1 UnAI Environment & Architecture
 - **UnAI Root:** `~/.unai/minecraft/`
