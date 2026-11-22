@@ -21,8 +21,10 @@ jobs:
           distribution: 'microsoft'
       - name: make gradle wrapper executable
         run: chmod +x ./gradlew
-      - name: build
+      - name: build fabric
         run: ./gradlew build
+      - name: build neoforge
+        run: ./gradlew -b build.neoforge.gradle build
       - name: capture build artifacts
         uses: actions/upload-artifact@v4
         with:

@@ -49,13 +49,7 @@ public class GameObject extends Value implements Documentable {
     }
 
     private static void setGammaDirectly(OptionInstance<Double> gammaOption, double value) {
-        try {
-            // Direct field access via AccessWidener: OptionInstance.value
-            gammaOption.value = value;
-            return;
-        } catch (Throwable ignored) {}
-
-        // Fallback: Reflection
+        // Fallback: Reflection (works on Fabric & NeoForge without compile-time accesswidener)
         try {
             Field valueField = OptionInstance.class.getDeclaredField("value");
             valueField.setAccessible(true);

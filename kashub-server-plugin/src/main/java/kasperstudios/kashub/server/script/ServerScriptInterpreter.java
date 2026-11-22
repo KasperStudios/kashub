@@ -30,6 +30,8 @@ public class ServerScriptInterpreter {
     private boolean shouldStop = false;
 
     // Patterns (Copied from Mod)
+    private static final Pattern SYSTEM_PRINT_PATTERN = Pattern
+            .compile("^\\s*(?:System\\.)?(?:print|log)\\s*\\((.*)\\)\\s*;?\\s*$");
     private static final Pattern LET_PATTERN = Pattern.compile("^\\s*let\\s+([a-zA-Z_][a-zA-Z0-9_]*)\\s*=\\s*(.+)$");
     private static final Pattern CONST_PATTERN = Pattern
             .compile("^\\s*const\\s+([a-zA-Z_][a-zA-Z0-9_]*)\\s*=\\s*(.+)$");
@@ -92,6 +94,15 @@ public class ServerScriptInterpreter {
                                 : null;
                         hasReturned = true;
                         break;
+                    }
+
+                    Matcher sysPrintMatcher = SYSTEM_PRINT_PATTERN.matcher(line);
+                    if (sysPrintMatcher.find()) {
+                        String printExpr = sysPrintMatcher.group(1).trim();
+                        String printVal = (printExpr.isEmpty()) ? "" : evaluateExpression(printExpr);
+                        plugin.getLogger().info("[Script] " + printVal);
+                        i++;
+                        continue;
                     }
 
                     // ... (Flow Control & Func defs omitted for brevity but logic is same as

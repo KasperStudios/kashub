@@ -2,39 +2,40 @@
 
 All notable changes to Kashub will be documented in this file.
 
-## [Unreleased]
+## [v1.0.0-FSR] - 2026-11-22
 
-### 🪟 Editor Tabs — KHGui 1.0.11
-- **Tab-bar geometry unified** — new `TabBarLayout` owns tab widths, label ellipsis, close glyph and close hitbox; rendering, clicking, scrolling and clamping all read the same rects. Fixes the close `x` drifting onto the filename once the strip overflowed (from the 5th tab on).
+### 🚀 First Stable Release (FSR)
+The First Stable Release of Kashub brings a unified multi-loader engine (Fabric + NeoForge 1.21.1), full in-game script editing, live packet-hooked events, and professional IDE/MCP integration.
+
+### 🪟 Editor & UI (KHGui 1.0.11)
+- **Tab-bar geometry unified** — new `TabBarLayout` owns tab widths, label ellipsis, close glyph and close hitbox; rendering, clicking, scrolling and clamping all read the same rects. Fixes the close `x` drifting onto the filename once the strip overflowed.
 - **Overflow now scrolls** — the strip reserves real toolbar space, shrinks tabs to a 64px minimum, then scrolls horizontally (mouse wheel over the tab bar) with a slim accent scrollbar; tabs are scissored so they can never paint over the toolbar buttons.
 - **Close button works** — a 16px hitbox around the 12px glyph means clicking `x` closes instead of re-focusing the tab.
 - **Phantom dirty flag removed** — `getContent()` no longer fabricates `"\n"` for empty files, so freshly opened files stop showing the `• ` marker and stop refusing to close.
 - **No more content bleeding** — tab switches/closes persist the buffer into the tab it belongs to (`lastTabIndex`) and funnel through one `syncFromContext()`, so reopening the editor no longer duplicates one script's text into every tab.
-- **Selection preserved on close** — closing a tab left of the active one decrements the index instead of jumping to another file.
+- **In-Game Docs Generator** — dynamically generates documentation sections directly from registered game objects and methods, with per-method one-click `COPY` code snippet buttons.
 
-## [v1.0.0-FSR] - 2026-10-28
+### ⚡ Scripting Engine & Core Runtime
+- **Operators & Syntax** — Added post-increment/decrement (`i++`, `i--`) and compound assignments (`+=`, `-=`, `*=`, `/=`, `%=`). Block headers without parentheses (e.g. `while i == 5 {`) are supported.
+- **Stack Overflow Guard** — Recursion depth is strictly bounded (200 calls), producing a clean script error instead of crashing the client VM.
+- **Task Control & Real Pause** — Task pausing now completely halts background loop execution instead of only updating state labels; stopped tasks cleanly unregister event handlers.
+- **VFS & Script Paths** — Tilde expansion (`~`) resolved cleanly to the user scripts directory; path traversal attacks (`..`) blocked.
+- **Pathfinding** — Armed stuck detection with automatic re-planning when no forward progress is made.
 
-### 🧪 Pre-Release Snapshot / FSR Preview
-> **Note:** This is an experimental preview build of the **First Stable Release (FSR)** pipeline, syncing the multi-loader codebase, Virtual File System, and ComputerCraft bridges. Active development and fine-tuning are still ongoing.
+### 📡 Event Subsystem
+- **Packet Hooks** — All gameplay events (`onPlayerJoin`, `onPlayerLeave`, `onRespawn`, `onDamage`, `onDeath`, `onHunger`, `onHeal`, `onTick`, `onJump`, `onSneak`, `onSprint`, `onItemUse`, `onInventoryChange`) wired to live network packets and game hooks.
+- **Lifecycle & Deduplication** — Handler leaks eliminated when re-running tasks; double-firing of `onPlayerJoin` fixed; finished tasks owning handlers stay alive without memory corruption.
 
-### 🧹 Codebase Cleanup & Architecture
+### 🛠️ Tooling, Debugger & Server Bridge
+- **VS Code DAP Debugger** — Breakpoints now pause execution in the interpreter loop before lines run; stepping and resume fully synchronized with the VS Code extension.
+- **Model Context Protocol (MCP)** — Fixed `list_scripts` recursive directory scanning, `get_logs` reading the active instance log, and `scan_target_peripheral` frame responses.
+- **Server Plugin (Paper/Spigot)** — Updated server bridge to support v2 syntax (`System.print`) and dynamic command metadata discovery.
+- **NeoForge Compatibility** — Full build parity with Fabric under NeoForge 1.21.1 and bundled `libs/` for offline/CI builds.
+
+### 🧹 Multi-Loader Core & Progression
 - **Multi-Loader Core** — Full Fabric + NeoForge baseline abstraction via `KHWrapper` and `Architectury`.
-- **Decoupled GUI Engine** — UI subsystem fully extracted and modernized via standalone `KHGui`.
-- **Dead Code Purge** — Legacy unused subsystems (`W2PObject`, `AutoCraftService`, `BugReporter`) moved out of core engine.
-- **Concepts Reorganization** — Architecture proposals and roadmaps organized into `docs/concepts/`.
-
-### 🖥️ ComputerCraft Bridge & VFS (FSR Preview)
-- **Virtual File System (VFS)** — In-memory and disk-backed virtual hierarchy for scripts and data.
-- **CC Mounting** — Automatic peripheral detection, mounting CC computer filesystems to `/mnt/cc/<id>/`.
-- **Khinux In-Game Terminal** — Interactive shell environment for in-game execution and inspection.
-
-### 🧠 Neuro-Implant & Progression
-- **Implant Slots** — Native support for **Curios** and **Trinkets** neural implant slots.
-- **Access Policy** — Tier-based capability checks (Survival, Casual, Creative) and sandbox permission gating.
-
-### 🤖 Tooling & MCP Bridge
-- **MCP Server** — Native Model Context Protocol bridge for external automation and IDE agent pairing.
-- **VSCode Extension** — Refreshed syntax definitions, snippets, and diagnostics.
+- **Neuro-Implant & Progression** — Support for **Curios** and **Trinkets** neural implant slots with tiered access policies.
+- **ComputerCraft: Tweaked (CC:T)** — Automatic peripheral mounting to `/mnt/cc/<id>/` and in-game terminal integration.
 
 ---
 

@@ -81,6 +81,11 @@ public class Kashub {
             kasperstudios.kashub.client.VisualEffectRenderer.getInstance().initialize();
         });
 
-        LOGGER.info("Kashub {} initialized successfully!", VERSION);
+        if (kasperstudios.kashub.config.KashubConfig.getInstance().apiEnabled 
+                && !kasperstudios.kashub.api.server.KashubAPIServer.getInstance().isRunning()) {
+            LOGGER.warn("Kashub {} initialized with warnings: API Server is OFFLINE (port unavailable)!", VERSION);
+        } else {
+            LOGGER.info("Kashub {} initialized successfully!", VERSION);
+        }
     }
 }

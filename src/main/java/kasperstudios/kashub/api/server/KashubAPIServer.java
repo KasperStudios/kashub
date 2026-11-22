@@ -80,7 +80,16 @@ public class KashubAPIServer {
             Kashub.LOGGER.info("Kashub WebSocket Server started on port {}", wsPort);
 
         } catch (Exception e) {
-            Kashub.LOGGER.error("Failed to start Kashub API Server", e);
+            running = false;
+            if (e instanceof java.net.BindException || (e.getCause() != null && e.getCause() instanceof java.net.BindException)) {
+                Kashub.LOGGER.error("================================================================================");
+                Kashub.LOGGER.error("CRITICAL: Kashub API Server failed to bind to port {} (Address already in use)!", config.apiPort);
+                Kashub.LOGGER.error("Another Minecraft client or background process is already using this port.");
+                Kashub.LOGGER.error("Remote IDE / VS Code / MCP integration will NOT be available for this session.");
+                Kashub.LOGGER.error("================================================================================");
+            } else {
+                Kashub.LOGGER.error("Failed to start Kashub API Server", e);
+            }
         }
     }
 
