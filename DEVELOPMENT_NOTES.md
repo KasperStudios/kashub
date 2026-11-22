@@ -331,6 +331,41 @@ The following directories contain adjacent projects used by Kashub:
 
 ---
 
+## 10. Live In-Game Testing Pipeline (UnAI Integration)
+
+To test features that cannot be verified by headless unit tests (GUI, pathfinding, movement, live network packet events, client crashes), use the local **UnAI** Minecraft automation platform.
+
+### 10.1 UnAI Environment & Architecture
+- **UnAI Root:** `~/.unai/minecraft/`
+  - Config: `config.toml` (launcher daemon listening on port `25585`).
+  - Instances: `~/.unai/minecraft/instances/` (e.g. `kvr-test-1.21.1` — Fabric 1.21.1 instance configured for Kashub testing).
+  - Server: `~/.unai/minecraft/server-1.21.1/` (Paper/Fabric test server).
+- **UnAI MCP Tools (`unai` server):**
+  - Instance control: `minecraft.instances.launch`, `minecraft.instances.stop`, `minecraft.instances.status`.
+  - In-game interaction: `minecraft.status`, `minecraft.actions.chat`, `minecraft.actions.move`, `minecraft.actions.look`, `minecraft.actions.use`, `minecraft.actions.inventory`.
+- **Kashub In-Game API:**
+  - HTTP Server: `http://localhost:25566`
+    - `POST /api/run` — execute script code in-game.
+    - `POST /api/validate` — syntax and command validation.
+    - `GET /api/tasks` — live running task list and states.
+    - `GET /api/status` — game engine and player state.
+  - WebSocket Server: `ws://localhost:25567` (log streaming, DAP debug events, peripheral scans).
+
+### 10.2 Live Testing Rules for AI Assistants
+1. **Deploy Fresh Build:**
+   Before running in-game tests, build the mod (`./gradlew build`) and copy `build/libs/kashub-1.0.0-FSR.jar` into the test instance `mods/` directory (`~/.unai/minecraft/instances/kvr-test-1.21.1/mods/`).
+2. **Launch & Verify Port Binding:**
+   - Launch instance via UnAI tool `minecraft.instances.launch(instance="kvr-test-1.21.1")` or daemon API.
+   - Wait until instance status indicates ready and verify port 25566 responds (`curl http://localhost:25566/api/status`).
+   - If port 25566 is occupied by an orphaned process, do not launch a second client; stop the existing instance first.
+3. **Execute & Assert:**
+   - Execute test KHScript scripts via `/api/run` or chat commands.
+   - Assert expected output by reading instance logs (`~/.unai/minecraft/instances/kvr-test-1.21.1/logs/latest.log` or MCP tool `get_logs`).
+4. **Clean Teardown:**
+   - Always stop the test client when testing concludes (`minecraft.instances.stop`) to release API ports 25566/25567 and prevent resource leaks.
+
+---
+
 ## 23. Stable Runtime Surface (v1.0.0-FSR)
 
 The following API surface is considered stable and normalized as of Phase 0.5 stabilization.
