@@ -193,6 +193,18 @@ tasks.named('jar', Jar).configure {
     dependsOn shadowJar
 }
 
+test {
+    // ModDev keeps Minecraft off the ordinary test runtime; these shared unit
+    // tests reference Minecraft types without booting a NeoForge game instance.
+    classpath += sourceSets.main.compileClasspath
+    useJUnitPlatform()
+    testLogging {
+        events "passed", "skipped", "failed"
+        showStandardStreams = true
+        exceptionFormat = 'full'
+    }
+}
+
 tasks.withType(ProcessResources).configureEach {
     var replaceProperties = [
         version: project.version,

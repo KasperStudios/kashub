@@ -26,17 +26,23 @@ executable with `chmod +x ./gradlew`.
 | Fabric build | `./gradlew build` |
 | NeoForge build | `./gradlew -b build.neoforge.gradle build` |
 | JUnit tests (Fabric configuration) | `./gradlew test` |
+| JUnit tests (NeoForge configuration) | `./gradlew -b build.neoforge.gradle test` |
 | Manual in-game checks | `./gradlew runClient` |
 
 Both loader builds write jars to `build/libs/`. Run the loader builds sequentially;
 they share the build directory. Passing builds and unit tests do not establish
 in-game, live-server, or ComputerCraft bridge correctness.
 
-**Client limitation verified on the current baseline:** `./gradlew runClient`
-fails during mod resolution: the configured Fabric Loader is 0.16.10, but KHGui
-requires at least 0.18.4; Architectury 13.0.8+ is also missing at runtime. Resolve
-these runtime dependencies before attempting manual client checks. A working
-graphical Minecraft session is still required.
+Both configurations use JUnit Platform and run the same shared unit suite (118
+tests on each loader configuration). The NeoForge test task adds the main compile
+classpath because ModDev otherwise omits Minecraft types from the ordinary test
+runtime. These are unit tests, not a bootstrapped NeoForge game session.
+
+`./gradlew runClient` uses Fabric Loader 0.18.4 and local-runtime Architectury
+13.0.8 for KHGui/KHWrapper. Architectury is not bundled or published by this
+configuration. The client reached the title screen and a singleplayer world
+under Xvfb with Mesa software OpenGL. A graphical session is still required;
+script execution remains subject to the in-game Neural Implant access gate.
 
 ## Separate packages
 
