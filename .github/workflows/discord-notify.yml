@@ -12,86 +12,112 @@ on:
   release:
     types: [ published ]
 
+permissions:
+  contents: read
+
 jobs:
   notify:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v3
-      
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+
       - name: Send Discord message
         env:
           WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK }}
           EVENT_NAME: ${{ github.event_name }}
+          COMMIT_MSG: ${{ github.event.head_commit.message }}
+          COMMIT_AUTHOR: ${{ github.event.head_commit.author.name }}
+          COMMIT_URL: ${{ github.event.head_commit.url }}
+          COMMIT_HASH: ${{ github.event.head_commit.id }}
+          REF_NAME: ${{ github.ref_name }}
+          COMMIT_AVATAR_URL: ${{ github.event.head_commit.author.avatar_url }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          PR_TITLE: ${{ github.event.pull_request.title }}
+          EVENT_ACTION: ${{ github.event.action }}
+          PR_AUTHOR: ${{ github.event.pull_request.user.login }}
+          PR_URL: ${{ github.event.pull_request.html_url }}
+          PR_AVATAR_URL: ${{ github.event.pull_request.user.avatar_url }}
+          ISSUE_NUMBER: ${{ github.event.issue.number }}
+          ISSUE_TITLE: ${{ github.event.issue.title }}
+          ISSUE_AUTHOR: ${{ github.event.issue.user.login }}
+          ISSUE_URL: ${{ github.event.issue.html_url }}
+          ISSUE_AVATAR_URL: ${{ github.event.issue.user.avatar_url }}
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+          RELEASE_NAME: ${{ github.event.release.name }}
+          RELEASE_BODY: ${{ github.event.release.body }}
+          RELEASE_URL: ${{ github.event.release.html_url }}
+          REPOSITORY: ${{ github.repository }}
           ROLE_ID: "1451606112309608741"
           ROLE_ID1: "1451607224991355062"
         run: |
-          # Get commit info
-          COMMIT_MSG="${{ github.event.head_commit.message }}"
-          COMMIT_AUTHOR="${{ github.event.head_commit.author.name }}"
-          COMMIT_URL="${{ github.event.head_commit.url }}"
-          COMMIT_HASH="${{ github.event.head_commit.id }}"
-          COMMIT_HASH_SHORT="${COMMIT_HASH:0:7}"
-          
-          # Get changed files
-          CHANGED_FILES=$(git diff-tree --no-commit-id --name-only -r $COMMIT_HASH | head -5 | sed 's/^/• /')
-          if [ $(git diff-tree --no-commit-id --name-only -r $COMMIT_HASH | wc -l) -gt 5 ]; then
-            CHANGED_FILES="$CHANGED_FILES\n• ... and more"
+          if [ -z "$WEBHOOK_URL" ]; then
+            echo "Discord webhook is not configured; skipping notification."
+            exit 0
           fi
-          
+
           if [ "$EVENT_NAME" = "push" ]; then
-            TITLE="📤 New commit to ${{ github.ref_name }}"
-            DESC="**$COMMIT_MSG**\n\n**Author:** $COMMIT_AUTHOR\n**Commit:** \`$COMMIT_HASH_SHORT\`\n\n**Changed files:**\n$CHANGED_FILES"
+            COMMIT_HASH_SHORT="${COMMIT_HASH:0:7}"
+            # The head commit's parent is available with fetch-depth: 2.
+            CHANGED_FILES=$(git diff-tree --no-commit-id --name-only -r "$COMMIT_HASH" | head -5 | sed 's/^/• /')
+            if [ "$(git diff-tree --no-commit-id --name-only -r "$COMMIT_HASH" | wc -l)" -gt 5 ]; then
+              CHANGED_FILES+=$'\n• ... and more'
+            fi
+            TITLE="📤 New commit to $REF_NAME"
+            DESC="**$COMMIT_MSG**"$'\n\n'"**Author:** $COMMIT_AUTHOR"$'\n'"**Commit:** \`$COMMIT_HASH_SHORT\`"$'\n\n'"**Changed files:**"$'\n'"$CHANGED_FILES"
             URL="$COMMIT_URL"
             PING="<@&$ROLE_ID> <@&$ROLE_ID1>"
             COLOR=3447003
-            IMAGE="${{ github.event.head_commit.author.avatar_url }}"
+            IMAGE="$COMMIT_AVATAR_URL"
           elif [ "$EVENT_NAME" = "pull_request" ]; then
-            TITLE="🔀 PR #${{ github.event.pull_request.number }}: ${{ github.event.pull_request.title }}"
-            DESC="**Status:** ${{ github.event.action }}\n**Author:** ${{ github.event.pull_request.user.login }}"
-            URL="${{ github.event.pull_request.html_url }}"
+            TITLE="🔀 PR #$PR_NUMBER: $PR_TITLE"
+            DESC="**Status:** $EVENT_ACTION"$'\n'"**Author:** $PR_AUTHOR"
+            URL="$PR_URL"
             PING=""
             COLOR=16776960
-            IMAGE="${{ github.event.pull_request.user.avatar_url }}"
+            IMAGE="$PR_AVATAR_URL"
           elif [ "$EVENT_NAME" = "issues" ]; then
-            TITLE="🐛 Issue #${{ github.event.issue.number }}: ${{ github.event.issue.title }}"
-            DESC="**Status:** ${{ github.event.action }}\n**Author:** ${{ github.event.issue.user.login }}"
-            URL="${{ github.event.issue.html_url }}"
+            TITLE="🐛 Issue #$ISSUE_NUMBER: $ISSUE_TITLE"
+            DESC="**Status:** $EVENT_ACTION"$'\n'"**Author:** $ISSUE_AUTHOR"
+            URL="$ISSUE_URL"
             PING=""
             COLOR=15158332
-            IMAGE="${{ github.event.issue.user.avatar_url }}"
+            IMAGE="$ISSUE_AVATAR_URL"
           elif [ "$EVENT_NAME" = "release" ]; then
-            TITLE="🚀 Release: ${{ github.event.release.tag_name }}"
-            DESC="**${{ github.event.release.name }}**\n\n${{ github.event.release.body }}"
-            URL="${{ github.event.release.html_url }}"
+            TITLE="🚀 Release: $RELEASE_TAG"
+            DESC="**$RELEASE_NAME**"$'\n\n'"$RELEASE_BODY"
+            URL="$RELEASE_URL"
             PING="<@&$ROLE_ID> <@&$ROLE_ID1>"
             COLOR=3066993
             IMAGE="https://raw.githubusercontent.com/KasperStudios/Kashub/main/src/main/resources/assets/kashub/icon.png"
           fi
-          
-          # Escape JSON special characters
-          DESC=$(echo "$DESC" | sed 's/"/\\"/g' | sed ':a;N;$!ba;s/\n/\\n/g')
-          TITLE=$(echo "$TITLE" | sed 's/"/\\"/g')
-          
-          cat > /tmp/payload.json <<EOF
-          {
-            "content": "$PING",
-            "embeds": [{
-              "title": "$TITLE",
-              "description": "$DESC",
-              "url": "$URL",
-              "color": $COLOR,
-              "thumbnail": {
-                "url": "$IMAGE"
-              },
-              "footer": {
-                "text": "Kashub • ${{ github.repository }}",
-                "icon_url": "https://raw.githubusercontent.com/KasperStudios/Kashub/main/src/main/resources/assets/kashub/icon.png"
-              },
-              "timestamp": "$(date -u +%Y-%m-%dT%H:%M:%S.000Z)"
-            }]
-          }
-          EOF
-          
+
+          jq -n \
+            --arg content "$PING" \
+            --arg title "$TITLE" \
+            --arg description "$DESC" \
+            --arg url "$URL" \
+            --argjson color "$COLOR" \
+            --arg image "$IMAGE" \
+            --arg footer "Kashub • $REPOSITORY" \
+            --arg timestamp "$(date -u +%Y-%m-%dT%H:%M:%S.000Z)" \
+            '{
+              content: $content,
+              embeds: [{
+                title: $title,
+                description: $description,
+                url: $url,
+                color: $color,
+                thumbnail: {url: $image},
+                footer: {
+                  text: $footer,
+                  icon_url: "https://raw.githubusercontent.com/KasperStudios/Kashub/main/src/main/resources/assets/kashub/icon.png"
+                },
+                timestamp: $timestamp
+              }]
+            }' > /tmp/payload.json
+
           curl -X POST "$WEBHOOK_URL" \
             -H 'Content-Type: application/json' \
             -d @/tmp/payload.json
