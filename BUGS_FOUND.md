@@ -277,11 +277,22 @@ private final Map<String, Function> functions = new HashMap<>();
 ### Приоритет 3 (Потом) - ✅ ИСПРАВЛЕНО
 1. ✅ Улучшить error messages - DONE (номера строк уже были добавлены)
 2. ✅ Исправить memory leaks - DONE (добавлена очистка functions/variables при stop)
-3. ⬜ Добавить unit tests
+3. ✅ Добавить unit tests - DONE (`BugsFoundRegressionTest`, headless JUnit 5)
 
 ---
 
 ## 🧪 Тестовые случаи
+
+Автоматизированы в `src/test/java/kasperstudios/kashub/core/BugsFoundRegressionTest.java`
+в дополнение к существующему `InterpreterTest`. Запуск: `./gradlew --no-daemon test`.
+Тесты используют текущие `core.Interpreter`, `Parser`, `Context` (вместо старого
+`VariableStore`) и `FunctionDeclarationCommand.Function`. Примеры ниже исторические:
+в тестах `print x` заменён на `System.print(x)`, а `"Hello, $name!"` — на
+`"Hello, " + name + "!"`; синтаксис `fn name(args) { ... }` сохранён.
+Вывод перехватывается через тестовый `System.print`, игровые объекты не создаются.
+Проверяются значения, порядок вызовов, ранний `return`, изоляция локальных переменных,
+рекурсия, все ветки if/else-if/else и последовательность счётчика while.
+Игровой чат, обновление `$PLAYER_HEALTH`, live-сервер и мост ComputerCraft не проверяются.
 
 ### Функции
 ```javascript
