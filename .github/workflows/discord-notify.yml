@@ -60,7 +60,7 @@ jobs:
           if [ "$EVENT_NAME" = "push" ]; then
             COMMIT_HASH_SHORT="${COMMIT_HASH:0:7}"
             # The head commit's parent is available with fetch-depth: 2.
-            CHANGED_FILES=$(git diff-tree --no-commit-id --name-only -r "$COMMIT_HASH" | head -5 | sed 's/^/• /')
+            CHANGED_FILES=$(git diff-tree --no-commit-id --name-only -r "$COMMIT_HASH" | sed -n '1,5p' | sed 's/^/• /')
             if [ "$(git diff-tree --no-commit-id --name-only -r "$COMMIT_HASH" | wc -l)" -gt 5 ]; then
               CHANGED_FILES+=$'\n• ... and more'
             fi
@@ -118,6 +118,111 @@ jobs:
               }]
             }' > /tmp/payload.json
 
-          curl -X POST "$WEBHOOK_URL" \
-            -H 'Content-Type: application/json' \
-            -d @/tmp/payload.json
+          node <<'NODE'
+          const fs = require('node:fs');
+
+          // JavaScript length counts UTF-16 units; graphemes keep compound emoji intact.
+          const segments = new Intl.Segmenter('en', {granularity: 'grapheme'});
+          function titleWithin(text, limit) {
+            if (text.length <= limit) return text;
+            let head = '';
+            for (const {segment} of segments.segment(text)) {
+              if ((head + segment).length > limit - 1) break;
+              head += segment;
+            }
+            return head + '…';
+          }
+          function descriptionWithin(text, limit) {
+            if (text.length <= limit) return text;
+            const suffix = process.env.EVENT_NAME === 'release'
+              ? `\n… [Full release](${process.env.RELEASE_URL})` : '\n…';
+            // Keep complete lines, reserving room for a closing code fence and the link.
+            const budget = limit - suffix.length - '\n```'.length;
+            let head = '';
+            for (const line of text.split('\n')) {
+              const candidate = head ? head + '\n' + line : line;
+              if (candidate.length > budget) break;
+              head = candidate;
+            }
+            if ((head.match(/^ {0,3}```/gm) || []).length % 2) head += '\n```';
+            return head + suffix;
+          }
+          const original = fs.readFileSync('/tmp/payload.json', 'utf8');
+          const payload = JSON.parse(original);
+          const embed = payload.embeds[0];
+          const title = titleWithin(embed.title, 256);
+          const description = descriptionWithin(embed.description, 4096);
+          if (title !== embed.title || description !== embed.description) {
+            embed.title = title;
+            embed.description = description;
+            fs.writeFileSync('/tmp/payload.json', JSON.stringify(payload));
+          }
+
+          const webhook = process.env.WEBHOOK_URL;
+          function safe(text) {
+            // Neither transport exceptions nor raw responses are logged: they can contain URLs.
+            return String(text).split(webhook).join('[redacted]')
+              .replace(/https?:\/\/\S+/g, '[redacted]')
+              .replace(/%/g, '%25').replace(/\r/g, '%0D').replace(/\n/g, '%0A');
+          }
+          function error(status, message, credentials = false) {
+            const fix = credentials ? ' Update the DISCORD_WEBHOOK secret with a new webhook.' : '';
+            console.log(`::error::Discord notification failed (HTTP ${status}): ${safe(message)}.${fix}`);
+          }
+          async function deliver() {
+            // Three attempts, each at most 30 seconds; never retry permanent 4xx errors.
+            for (let attempt = 1; attempt <= 3; attempt++) {
+              let status = '000', message = 'Network failure or timeout', retry = true;
+              let retryAfter;
+              let credentials = false;
+              try {
+                const response = await fetch(webhook, {
+                  method: 'POST',
+                  headers: {'Content-Type': 'application/json'},
+                  // Match curl -d @file: it strips literal CR/LF/NUL (JSON strings are escaped).
+                  body: fs.readFileSync('/tmp/payload.json', 'utf8').replace(/[\r\n\0]/g, ''),
+                  signal: AbortSignal.timeout(30000),
+                  redirect: 'manual',
+                });
+                status = response.status;
+                if (status >= 200 && status < 300) {
+                  console.log(`Discord accepted notification (HTTP ${status}).`);
+                  return;
+                }
+                retryAfter = response.headers.get('retry-after');
+                let body = {};
+                try { body = JSON.parse(await response.text()) || {}; } catch { /* Non-JSON response. */ }
+                message = typeof body.message === 'string' ? body.message : 'No Discord error message';
+                credentials = status === 401 || body.code === 10015 || body.code === 50027
+                  || /unknown webhook|invalid.*token/i.test(message);
+                retry = status === 429 || (status >= 500 && status < 600);
+                if (status === 429 && retryAfter === null && Number.isFinite(body.retry_after)) {
+                  retryAfter = String(body.retry_after);
+                }
+              } catch { /* Do not print exception details: fetch errors can include the secret. */ }
+              if (!retry || attempt === 3) {
+                error(status, message, credentials);
+                process.exitCode = 1;
+                return;
+              }
+              let delay = 2 ** (attempt - 1);
+              if (retryAfter !== undefined && retryAfter !== null) {
+                const seconds = Number(retryAfter);
+                const parsed = Number.isFinite(seconds) ? seconds : (Date.parse(retryAfter) - Date.now()) / 1000;
+                if (Number.isFinite(parsed)) delay = Math.max(delay, parsed);
+              }
+              // A longer Retry-After ends the bounded job rather than retrying too early.
+              if (delay > 30) {
+                error(status, message + '; Retry-After exceeds the 30-second retry budget', credentials);
+                process.exitCode = 1;
+                return;
+              }
+              console.log(`Discord HTTP ${status}: ${safe(message)}; retry ${attempt}/2 in ${delay}s.`);
+              await new Promise(resolve => setTimeout(resolve, delay * 1000));
+            }
+          }
+          deliver().catch(() => {
+            error('000', 'Could not prepare or send notification');
+            process.exitCode = 1;
+          });
+          NODE
