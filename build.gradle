@@ -37,6 +37,9 @@ dependencies {
 	mappings loom.officialMojangMappings()
 	modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
 
+	// KHGui/KHWrapper need Architectury in dev runs, not in the published jar/POM.
+	modLocalRuntime "dev.architectury:architectury-fabric:${project.architectury_version}"
+
 	// Fabric API
 	modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_version}"
 	
