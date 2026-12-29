@@ -77,6 +77,9 @@ public class NeuroImplantItem extends Item {
                                 
                                 kasperstudios.kashub.Kashub.LOGGER.info("NeuroImplantItem: Successfully equipped Tier {} in Curios slot", tier);
                                 stack.setCount(0);
+                                if (player instanceof kasperstudios.kashub.core.IImplantData implantData) {
+                                    implantData.setImplantTier(tier);
+                                }
                                 if (player instanceof net.minecraft.server.level.ServerPlayer serverPlayer) {
                                     kasperstudios.kashub.services.InjectionService.getInstance().startInjection(serverPlayer, tier);
                                 }
@@ -106,11 +109,9 @@ public class NeuroImplantItem extends Item {
 
             if (existing.isEmpty()) {
                 if (!level.isClientSide()) {
+                    // ImplantInventory.setItem updates the player's tier and triggers the injection sequence.
                     inv.setItem(0, stack.copy());
                     stack.setCount(0);
-                    if (player instanceof net.minecraft.server.level.ServerPlayer serverPlayer) {
-                        kasperstudios.kashub.services.InjectionService.getInstance().startInjection(serverPlayer, tier);
-                    }
                 } else {
                     player.playSound(net.minecraft.sounds.SoundEvents.ARMOR_EQUIP_NETHERITE.value(), 1.0f, 1.0f);
                 }

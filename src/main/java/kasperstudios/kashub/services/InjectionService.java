@@ -15,13 +15,14 @@ public class InjectionService {
     private static final InjectionService INSTANCE = new InjectionService();
     private final Map<UUID, Long> pendingInjections = new HashMap<>();
     private final Map<UUID, Integer> pendingTiers = new HashMap<>();
+    private final Map<UUID, Integer> syncedTiers = new HashMap<>();
 
     public static InjectionService getInstance() {
         return INSTANCE;
     }
 
     public void initialize() {
-        KHWrapper.get().onServerTick(server -> tick());
+        KHWrapper.get().onServerTick(server -> tick(server));
     }
 
     public void startInjection(ServerPlayer player, int tier) {
@@ -53,5 +54,18 @@ public class InjectionService {
 
     public void tick() {
         kasperstudios.kashub.services.integration.CCTBridge.getInstance().tick();
+    }
+
+    public void tick(net.minecraft.server.MinecraftServer server) {
+        tick();
+        if (server == null) return;
+        for (ServerPlayer player : server.getPlayerList().getPlayers()) {
+            int tier = player instanceof kasperstudios.kashub.core.IImplantData data ? data.getImplantTier() : 0;
+            Integer last = syncedTiers.get(player.getUUID());
+            if (last == null || last != tier) {
+                syncedTiers.put(player.getUUID(), tier);
+                KHWrapper.get().sendPacketToPlayer(player, new NetworkingPayloads.ImplantSyncPayload(tier));
+            }
+        }
     }
 }

@@ -5,166 +5,141 @@
 </p>
 
 <p align="center">
-  <strong>v1.0.0-FSR</strong> &nbsp;•&nbsp; <em>Modern in-game scripting engine with a built-in VSCode-style editor</em>
+  <strong>v1.0.1</strong> &nbsp;•&nbsp; <strong>Minecraft 1.21.1</strong> &nbsp;•&nbsp; <strong>Fabric &amp; NeoForge</strong>
 </p>
 
-### In‑game scripting and automation framework with a built‑in VSCode‑style editor
-Tired of repetitive tasks? Want to automate farming, building, or grinding? **Kashub** adds a powerful scripting layer to Minecraft with a beautiful built‑in code editor inspired by VSCode.
+<p align="center">
+  <em>Automate Minecraft gameplay with an in-game VSCode-style IDE, Khinux terminal, and safe KHScript engine.</em>
+</p>
+
+<p align="center">
+  <a href="docs/README.md">📚 Documentation</a> &nbsp;•&nbsp;
+  <a href="docs/ru/README.md">🇷🇺 Русская документация</a> &nbsp;•&nbsp;
+  <a href="https://modrinth.com/mod/kashub">🟢 Modrinth</a> &nbsp;•&nbsp;
+  <a href="https://discord.gg/gFeWtpEKN9">💬 Discord</a>
+</p>
 
 ---
 
-## 🆕 What's New in v1.0.0-FSR (First Stable Release)
-- **🎉 First Stable Release** – Production-ready core with cleaned-up codebase
-- **🔀 NeoForge Support** – Full multiloader support via KHWrapper (Fabric + NeoForge parity)
-- **🖥️ ComputerCraft Bridge** – Optional CC integration with VFS mounting, discovery, and dual runtime
-- **🔒 Access Policy Manager** – Survival/Casual/Creative gating with sandbox hardening
-- **🧹 Dead Code Removal** – Removed W2PObject, AutoCraftService, BugReporter for cleaner codebase
-- **🐛 Debug Mode Fixed** – Stabilized debug tooling and cleaned up logging
-- **🛡️ CrashGuard System** – Protect scripts from crashes with `crashguard { }`
-- **📚 Complete V2 API** – All core objects (player, scanner, vision, inventory) fully implemented
+**KasHub** turns repetitive Minecraft tasks into clean, reliable scripts — right inside the game. Press `K` to open a full VSCode-style code editor with syntax highlighting, auto-completion (`Ctrl+Space`), built-in interactive docs, and an integrated terminal — no external tools required.
 
 ---
 
-## ⚡ Why Kashub?
-Unlike other automation mods that require external tools or complex setups, Kashub gives you everything in‑game:
-- **No external editors needed** – Open the editor with `K`
-- **Easy to learn** – KHScript with Lua/JavaScript‑inspired syntax
-- **Beautiful UI** – 10+ professional editor themes
-- **Multiplayer‑proven** – Used on real servers in real scenarios
-- **Open source** – MIT License, fully transparent
+## ✨ Key Features
+
+- **🖥️ Built-In VSCode-Style IDE**
+  - Scrollable multi-tab editor with 6 selectable themes (`Catppuccin Mocha`, `Tokyo Night`, `Dracula`, `One Dark Pro`, `Cyberpunk`, `Midnight Blue`), line numbers, undo/redo, and auto-completion (pops up while typing from 2 characters or after `.`, or manually with `Ctrl+Space`).
+  - Dynamic **In-Game Documentation** panel generated from live game objects with one-click `COPY` snippets.
+- **⚡ Modern KHScript Engine (V2)**
+  - Familiar JavaScript/Lua-inspired syntax with `let`/`const`, `fn`, loops, `i++`, compound assignments, and live game events (`onEvent onTick`, `onDamage`, `onHeal`, `onDeath`, etc.).
+  - Built-in **A\* Pathfinding** (`player.moveTo`), block/entity scanning (`scanner`), line-of-sight targeting (`vision`), and inventory automation (`inventory`).
+- **🛡️ CrashGuard Safety**
+  - Wrap risky loops in `crashguard(timeout=10000, minFps=25) { ... }` to automatically stop runaway scripts and protect your FPS.
+- **🧠 Neuro-Implant & Peripheral Scanning**
+  - Survival access gating via **Neuro-Implant** items: **Tier 1** (craftable) and **Tier 2** (crafting/using requires ComputerCraft: Tweaked), placed in a dedicated **Neural Slot** in the player inventory. Creative mode, OPs and the `CASUAL` access policy grant access without an implant.
+  - With ComputerCraft: Tweaked installed and Tier 2 access, hold `Left Alt` while looking at a block to **Deep Scan** the targeted peripheral.
+- **💻 Khinux Terminal & ComputerCraft Bridge**
+  - Integrated shell (``Ctrl + ` `` or `Ctrl + \`) with Virtual File System (`~` scripts folder and `/mnt/cc/<id>/` for CC:Tweaked peripherals).
+  - Connect to **ComputerCraft: Tweaked** computers via **Neural Link** to edit and run remote scripts directly from KasHub.
+- **⚖️ Fair-Play & Server Control**
+  - Designed for multiplayer: Survival/Casual/Creative access policies, sandbox limits, and optional **Paper/Spigot server plugin** (`kashub-server-plugin`) so server admins stay in full control.
 
 ---
 
-## 🔥 Key Features
+## 📦 Requirements & Optional Integrations
 
-### 🖥️ Built‑in Code Editor
-- **Syntax highlighting** for KHScript
-- **Auto‑completion** (`Ctrl+Space`)
-- **10+ themes** – Dracula, One Dark Pro, Tokyo Night, Cyberpunk, and more
-- **Search & script browser** – Find and manage scripts quickly
-- **Keybind support** – Launch scripts with hotkeys
+### Required
+- **Minecraft:** `1.21.1` (Java `21+`)
+- **If using Fabric:** [Fabric Loader](https://fabricmc.net/) `0.16.0+` and [Fabric API](https://modrinth.com/mod/fabric-api) `0.100.0+`
+- **If using NeoForge:** [NeoForge](https://neoforged.net/) `21.1.x+` and [Architectury API](https://modrinth.com/mod/architectury-api) `13.0.8+`
 
-### ⚙️ Scripting Engine (V2)
-- **Object-Oriented Syntax** – Modern API: `player.getHealth()`, `scanner.blocks()`, `inventory.check()`
-- **CrashGuard Protection** – Wrap risky code in `crashguard { }` to prevent crashes and monitor performance
-- **System Object** – Global utilities: `System.print()`, `System.log()`, `System.wait()`, `System.memory()`
-- **Functions & Loops** – Full support for `fn`, `if/else`, `for`, `while`, `break`, `continue`
-- **Variables** – Proper scoping with `let` and `const`
-- **Type Safety** – Null checks, proper return types, method chaining
-- **Rich Objects** – `player`, `scanner`, `vision`, `inventory` with 30+ methods
-
-### 🛠️ Developer Tools
-- **Deep Debugging** – Breakpoints, step-through, variable watching
-- **Performance Profiler** – Track execution times and export to Chrome Tracing
-- **Logging system** – Real-time debug output
-- **Task manager** – Run and manage multiple scripts simultaneously
+### Optional Integrations
+- **Curios** — optional `neural` accessory slot (installs via right-click when Curios is loaded; the built-in Neural Slot always works without Curios).
+- **ComputerCraft: Tweaked (CC:T)** — enables peripheral Deep Scan, `/mnt/cc/` mounting, the Tier 2 Neuro-Implant item, and remote Neural Link.
+- **KasHub Server Plugin** (`kashub-server-plugin`) — optional Paper/Spigot plugin for server-authoritative permissions and command rules.
+- **KasHub VS Code Extension** (`kashub-vscode`) — edit scripts in VS Code with IntelliSense and live DAP step-through debugging.
 
 ---
 
-## 🛡️ Fair‑Play & Server Control
-Kashub is designed to be server‑friendly:
-- **Server‑authoritative control**: Server-side config can override client settings.
-- **Editor Restrictions**: Admins can disable the editor on specific servers.
-- **Command Blacklisting**: Block specific commands or namespaces from running.
-- **Respectful Client**: The mod respects server decisions and does not bypass them.
+## 🚀 Quick Start
 
----
-
-## 📚 Quick Start
-1. Install **Fabric 1.21.1** and **Fabric API**.
-2. Drop **Kashub** into your `mods` folder.
-3. Launch Minecraft and press `K` to open the editor.
-4. Write your first script:
+1. **Install the mod:** Drop the KasHub `.jar` (and required dependencies for Fabric or NeoForge) into your `mods` folder and launch Minecraft `1.21.1`.
+2. **Unlock access:**
+   - **Creative** (and OPs): scripting access is granted automatically.
+   - **Survival**: craft a **Neuro-Implant (Tier 1)** and place it into the **Neural Slot** in your inventory (chip icon, next to the offhand slot) — or right-click to install into Curios when available. Setting `accessPolicy` to `CASUAL` grants Tier 2 access without hardware.
+3. **Open the Editor:** Press `K` to launch the IDE.
+4. **Create & Run your first script:** Click **New Script** (`Ctrl+N`), paste this code, and press `F5`:
    ```javascript
-   let health = player.getHealth()
    let name = player.getName()
-   
-   print "Hello, " + name + "!"
-   print "Your health: " + health
-   
+   let health = player.getHealth()
+   let pos = player.getPos()
+
+   System.print("Hello, " + name + "!")
+   System.print("Health: " + health + " | Pos: " + pos.x + ", " + pos.y + ", " + pos.z)
+
    if (health < 10) {
-       print "Low health! Be careful!"
+       System.print("Low health! Be careful!")
    }
    ```
-5. Press `F5` to run!
+
+> [!TIP]
+> `K`, `Z` and `Left Alt` can be rebound in **Options → Controls → Key Binds → Kashub**.
 
 ---
 
 ## 💡 Example Scripts
 
-### Safe Mining with CrashGuard
+### Safe Ore Finder (with CrashGuard)
 ```javascript
-// Protected mining operation
 crashguard(timeout=10000, minFps=25) {
-    System.print("Starting safe mining...")
-    
-    let ores = scanner.blocks("diamond_ore,iron_ore", 64)
-    
-    if (ores.count > 0) {
-        System.print("Found " + ores.count + " ores")
-        
-        let i = 0
-        while (i < ores.count) {
-            let ore = ores.blocks[i]
-            player.moveTo(ore.x, ore.y, ore.z)
-            System.wait(500)
-            i = i + 1
-        }
+    System.print("Scanning for diamonds...")
+    let ores = scanner.blocks("diamond_ore", 32)
+
+    if (ores.length > 0) {
+        let nearest = ores[0]
+        System.print("Found " + ores.length + " ore(s)! Nearest at " + nearest.x + ", " + nearest.y + ", " + nearest.z)
+        player.moveTo(nearest.x, nearest.y, nearest.z)
+    } else {
+        System.print("No diamond ore nearby.")
     }
-    
-    System.print("Mining complete!")
 }
 ```
 
-### Auto-Heal
+### Auto-Heal Monitor
 ```javascript
-// Monitor health and auto-heal
 while (true) {
     let health = player.getHealth()
-    
-    if (health < 10) {
-        System.print("Low health! Healing...")
+
+    if (health < 10 && inventory.has("golden_apple")) {
+        System.print("Low health! Using golden apple...")
         inventory.use("golden_apple")
         System.wait(5000)
     }
-    
-    System.wait(1000)
+
+    System.wait(500)
 }
 ```
 
-### Ore Finder
+### Auto-Defense
 ```javascript
-// Find and mine nearest diamond
-let ores = scanner.blocks("diamond_ore", 64)
-
-if (ores.length > 0) {
-    let nearest = ores[0]
-    System.print("Found diamond ore at " + nearest.x + ", " + nearest.y + ", " + nearest.z)
-    
-    player.moveTo(nearest.x, nearest.y, nearest.z)
-    player.lookAt(nearest.x, nearest.y, nearest.z)
-    
-    System.print("Arrived at diamond ore!")
-} else {
-    System.print("No diamonds nearby")
-}
-```
-
-### Combat Bot
-```javascript
-// Auto-attack nearest hostile mob
 crashguard(minFps=30) {
     while (true) {
-        let enemy = vision.nearest("hostile", 4, "head")
-        
+        let enemy = vision.nearest("hostile", 5, "head")
+
         if (enemy != null) {
             player.lookAt(enemy.pos.x, enemy.pos.y, enemy.pos.z)
             player.attack(enemy)
-            System.print("Attacking " + enemy.type + " (HP: " + enemy.health + ")")
         }
-        
-        System.wait(100)
+
+        System.wait(150)
     }
+}
+```
+
+### Event Hook (`onDamage`)
+```javascript
+onEvent onDamage {
+    System.print("Took " + event_damage + " damage! Remaining HP: " + event_health)
 }
 ```
 
@@ -176,116 +151,70 @@ crashguard(minFps=30) {
 |-----|--------|
 | `K` | Open Script Editor |
 | `Z` | Stop all running scripts |
-| `Y` | Open AI Agent (if enabled) |
-| `F9` | Toggle breakpoint (in editor) |
-| `F5` | Run/Continue script |
-| `F10` | Step over (debug mode) |
-| `F11` | Step into (debug mode) |
+| `Left Alt` | Deep Scan targeted peripheral (hold 1s; requires CC:T and Tier 2 access) |
+| `Ctrl + Space` | Auto-complete (in editor; also pops up while typing) |
+| ``Ctrl + ` `` / `Ctrl + \` | Toggle Console / Khinux Terminal (in editor) |
+| `F5` | Run script (in editor) |
+| `F9` | Toggle breakpoint at current line (in editor) |
+| `F10` / `F11` / `Shift + F11` | Step over / Step into / Step out (while paused in debug) |
+
+Debugging is also available from the VS Code extension over DAP (breakpoints, stepping, variable inspection).
 
 ---
 
-## 🔌 VSCode Integration
-Kashub includes a full VSCode Extension for a professional development experience!
-- **DAP Implementation**: Full debugger support from VSCode.
-- **IntelliSense**: Powered by the actual Kashub parser.
-- **Kashub Console**: Live output stream directly in your IDE.
+## 📚 Documentation & Links
+
+- **[Full Documentation Index (EN)](docs/README.md)**
+- **[Документация на русском (RU)](docs/ru/README.md)**
+- **[Installation Guide](docs/installation.md)** & **[Quick Start](docs/quick-start.md)**
+- **[Neural Implant & Deep Scan](docs/neural-implant.md)** & **[CC:T Integration](docs/cct-integration.md)**
+- **[Editor Guide](docs/editor-guide.md)** & **[KHScript Syntax](docs/khscript-syntax.md)**
+- **[Khinux Terminal](docs/khinux-terminal.md)** & **[Pathfinding Guide](docs/pathfinding-guide.md)**
+- **[Changelog](CHANGELOG.md)** & **[Roadmap](docs/concepts/ROADMAP_FUTURE.md)**
 
 ---
-
-## 🛠️ Technical Details & Links
-- **Loader**: Fabric 1.21.1
-- **GitHub**: [KasperStudios/Kashub](https://github.com/KasperStudios/Kashub)
-- **Discord**: [KasHub Community](https://discord.gg/gFeWtpEKN9)
-- **Modrinth**: [kashub](https://modrinth.com/mod/kashub)
-- **License**: MIT
-
----
-
-## 📝 Full Documentation
-
-**See [KHScriptGuide.md](docs/KHScriptGuide.md) for complete V2 syntax documentation.**
 
 <details>
-<summary><b>Quick Object Reference</b></summary>
+<summary><b>Quick Core Objects Reference</b></summary>
 
-### System Object
-```javascript
-System.print("message")    // Output to chat and console
-System.log("message")      // Output to console only
-System.chat("message")     // Send chat message
-System.wait(ms)            // Sleep for milliseconds
-System.time()              // Get current timestamp
-System.exit()              // Stop script execution
-System.gc()                // Request garbage collection
-System.memory()            // Get memory usage info
-```
+- **`System`** — `print(msg)`, `log(msg)`, `wait(ms)`, `time()`, `memory()`, `exit()` ([docs](docs/api/system-object.md))
+- **`player`** — `getName()`, `getHealth()`, `getHunger()`, `getPos()`, `moveTo(x, y, z)`, `stopMove()`, `lookAt(x, y, z)`, `attack([entity])`, `jump()`, `sprint(bool)`, `input(action, type)` ([docs](docs/api/player-object.md))
+- **`scanner`** — `blocks(id, radius)`, `entities(type, radius)`, `getBlock(x, y, z)`, `isSolid(x, y, z)`, `isAir(x, y, z)` ([docs](docs/api/scanner-object.md))
+- **`vision`** — `getTarget()`, `getNearest(type, dist, part)`, `nearest(...)`, `isLookingAt(id, dist)`, `count(type, dist)`, `canSee(type, dist)` ([docs](docs/api/vision-object.md))
+- **`inventory`** — `count(id)`, `has(id)`, `find(id)`, `use(id)`, `select(itemName)`, `equip(slot)`, `drop(slot, all)`, `getItems()`, `getEmptySlots()` ([docs](docs/api/inventory-object.md))
+- **`world` / `game` / `Terminal` / `VFS` / `Math` / `tag`** — see [API Overview](docs/api-overview.md).
 
-### Player Object
-```javascript
-player.getHealth()        // Get health (0-20)
-player.getHunger()        // Get hunger (0-20)
-player.getName()          // Get player name
-player.getPos()           // Get position {x, y, z}
-player.moveTo(x, y, z)    // Move to coordinates
-player.lookAt(x, y, z)    // Look at coordinates
-player.attack()           // Attack entity at crosshair
-player.attack(entity)     // Attack specific entity
-player.breakBlock()       // Break block at crosshair
-player.placeBlock(name)   // Place block by name
-player.sprint(true/false) // Enable/disable sprint
-player.chat("message")    // Send chat message
-player.animation("play", "name", duration)  // Play animation
-```
-
-### Scanner Object
-```javascript
-scanner.blocks("diamond_ore", 32)  // Find blocks in radius
-scanner.entities("zombie", 50)     // Find entities in radius
-// Returns array of {x, y, z, id, dist, health}
-```
-
-### Vision Object
-```javascript
-vision.getTarget()                 // Get crosshair target
-vision.getNearest("zombie", 30)    // Find nearest entity
-vision.nearest("hostile", 40)      // Alias for getNearest
-vision.count("zombie", 30)         // Count entities
-vision.canSee("zombie", 20)        // Check visibility
-vision.isLookingAt("zombie", 5)    // Check if looking at entity
-// Returns {type, id, pos, x, y, z, distance, health}
-```
-
-### Inventory Object
-```javascript
-inventory.check()                  // Get inventory status
-inventory.count("diamond")         // Count items
-inventory.find("diamond_sword")    // Find item slot
-inventory.getItems()               // Get all items
-inventory.getEmptySlots()          // Count empty slots
-inventory.drop(slot, dropAll)      // Drop item
-inventory.swap(slot1, slot2)       // Swap items
-inventory.equip(slot)              // Equip armor/shield
-inventory.use("golden_apple")      // Use item by name
-inventory.craft("diamond_sword", 1) // Craft item
-```
-
-**Full API documentation:** [KHScriptGuide.md](docs/KHScriptGuide.md)
 </details>
 
 <details>
-<summary><b>Click to expand Configuration</b></summary>
+<summary><b>Developer Tools: VS Code Extension & Configuration</b></summary>
 
+### VS Code Integration (`kashub-vscode`)
+- **DAP Debugger**: Set breakpoints, inspect variables, and step through live scripts directly from VS Code.
+- **IntelliSense & Live Console**: Syntax highlighting, completion, and streaming script logs.
+
+### Configuration
 Config file: `config/kashub/config.json`
 ```json
 {
   "editorTheme": "dracula",
   "editorFontSize": 12,
+  "accessPolicy": "SURVIVAL",
+  "neuroImplantGating": true,
   "sandboxMode": true,
-  "allowCheats": false,
   "maxLoopIterations": 10000
 }
 ```
+
 </details>
 
 ---
+
+## 🛠️ Community & Support
+
+- **GitHub:** [KasperStudios/Kashub](https://github.com/KasperStudios/Kashub)
+- **Modrinth:** [modrinth.com/mod/kashub](https://modrinth.com/mod/kashub)
+- **Discord:** [Join KasHub Community](https://discord.gg/gFeWtpEKN9)
+- **License:** [MIT](LICENSE)
+
 <p align="center">Made with ❤️ by KasperStudios</p>

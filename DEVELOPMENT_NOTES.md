@@ -45,7 +45,7 @@ To create a robust, extensible environment for Minecraft modding and automation 
 ## 2. Current Status
 
 ### Status summary
-v1.0.0-FSR (First Stable Release) achieved.
+Current release: v1.0.1 — hotfix (2026-12-19) on top of v1.0.0-FSR (2026-11-22).
 
 ### Implemented
 - [x] **Stabilized Core Engine (v1.0.0-FSR)**.
@@ -80,6 +80,14 @@ v1.0.0-FSR (First Stable Release) achieved.
 - [x] **Content bleeding between tabs fixed** — every path that changes the active tab (`tick` change detection, explorer click, tab switch, close) funnels through one `syncFromContext()` that re-reads content, `lastTabIndex`, `lastFile`, `lastContent` and re-clamps scroll, so a stale index can no longer overwrite a sibling tab's text.
 - [x] **`activeTabIndex` keeps the same file selected after close** — closing a tab left of the active one decrements the index instead of silently jumping to a different file.
 
+### Fixed (v1.0.1 / KHGui 1.0.12)
+- [x] **Built-in Neural Slot implemented** — `PlayerImplantMixin` implements `IImplantData` + `IImplantInventoryAccess` and persists the implant stack/tier in player NBT (`KashubImplantItem`, `KashubImplantTier`); `InventoryMenuMixin` adds `ImplantSlot` at (77, 44); `ImplantInventory` updates tier, triggers `InjectionService` and sends `ImplantSyncPayload`. `InjectionService.tick(server)` syncs tier on join/change; `handleImplantSync` also sets the client player's tier. Removing the implant resets tier to 0.
+- [x] **Rebindable Deep Scan key** — `KashubClient` now reads the registered `scanPeripheralKey` handle (`isPressed()`) instead of hard-coded `GLFW_KEY_LEFT_ALT`.
+- [x] **Autocomplete as-you-type** — KHGui 1.0.12 (rebuilt from the `trigger completion as you type and after a dot` commit) opens completion from 2 typed chars or after `.`; `Ctrl+Space` still works.
+- [x] **Editor debug keys + breakpoints** — KHGui `IEditorContext` gained `toggleBreakpoint/debugStepOver/debugStepInto/debugStepOut`; `CodeEditorScreen` handles F9/F10/F11/Shift+F11; `KashubEditorContext` wires them to `DebugManager` and exposes `getBreakpoints()`.
+- [x] **Ctrl+backslash console alias** — KHGui toggles the console on Ctrl+grave or Ctrl+backslash.
+- [x] **Themes applied to editor** — `KhGuiThemeBridge` registers KasHub's 6 `EditorTheme` palettes into KHGui `ThemeManager` and applies the selected theme from Settings (initial + on cycle).
+
 ### Known Issues & Bugs
 <!-- Testing Phase: UI/GUI reviewed by Kasper; Core Scripting & Terminal dispatched to Crow5431 for stress-testing -->
 - **VFS / File Menu Integration**:
@@ -89,11 +97,9 @@ v1.0.0-FSR (First Stable Release) achieved.
   - Frozen uptime calculation bug: In `Task.java`, `getUptime()` simply computes `System.currentTimeMillis() - startTime` unconditionally without checking if the task is stopped/finished, causing the timer to keep counting up forever even after process termination.
   - Autorun tab UI/UX & layout overlap: The dual-column layout ("Autorun" vs "Available") with middle transfer buttons (`->` / `<-`) has overlapping controls (buttons collide with columns, text gets severely truncated). Redesign needed: replace dual-list transfer with a clean single-view list of configured autorun scripts with per-row action buttons (Run/Remove/Toggle) and an explicit "+ Add Script" action opening a modal/file picker or checkbox list of available scripts.
 
-- **Documentation UI (DocsDialog)**:
-  - Missing "Copy Example" action: KHScript Documentation viewer displays signatures, syntax, and examples (e.g. for `player`, `world`, `game`), but lacks a click-to-copy button or interaction to copy code snippets/examples straight into the clipboard or active editor document.
+- ~~**Documentation UI (DocsDialog)**~~ — Resolved: `DocsDialog` has COPY hotspots (`copyHotspots` + `CopyFlash`) for per-method and per-section snippets; they copy to the clipboard.
 
-- **Autocomplete & Code Completion**:
-  - Autocomplete does not trigger as-you-type / missing automatic completion popup: In previous versions completion was active, but currently in `CodeEditorScreen`, completions are gated strictly behind manual `Ctrl+Space` (`keyCode == 32 && (modifiers & 2) != 0`). There is no auto-triggering on typing identifier chars or dot access (`.`), and/or `context.getCompletionProvider()` returns empty suggestions due to prefix resolution mismatch.
+- ~~**Autocomplete & Code Completion**~~ — Resolved in v1.0.1 / KHGui 1.0.12: completion pops up while typing (2+ identifier chars or after `.`), `Ctrl+Space` remains manual trigger.
 
 - **Pathfinding / Movement**:
   - Creative Mode Navigation & Flight Fallback Strategy:
@@ -112,7 +118,7 @@ v1.0.0-FSR (First Stable Release) achieved.
 
 ### Planned / TODO
 - [ ] **File Explorer Drag & Drop**: Drag & drop support in sidebar file tree for moving files between directories / folders in VFS.
-- [ ] **Neuro-Implant** (Phase 1) - Survival access gating via inventory slot.
+- [x] **Neuro-Implant** (Phase 1) — completed in v1.0.1: built-in Neural Slot in `InventoryMenu` + `ImplantSlot`, `IImplantData`/`IImplantInventoryAccess` on `Player` via mixin, NBT persistence, server→client tier sync, Curios reflection install kept as optional path. Trinkets remains unwired; Curios/Trinkets slot tags stay load-conditioned on `computercraft`.
 - [ ] **Advanced Interaction Reach** - Hand-reach based detection (max 10-15 blocks).
 - [ ] **ComputerCraft Integrated Documentation** - KHScript tutorials inside CC terminal.
 - [ ] Marketplace & Community features (v1.1.0).
@@ -137,7 +143,7 @@ v1.0.0-FSR (First Stable Release) achieved.
 
 ### Versions
 - Minecraft: 1.21.1
-- Fabric Loader: >=0.18.4 (Crucial for KHGui/Architectury compatibility)
+- Fabric Loader: >=0.16.0 declared in `fabric.mod.json` (build uses `loader_version=0.16.10`). NOTE: an earlier revision of this file stated >=0.18.4 for KHGui/Architectury compatibility — reconcile with a real launch test before raising the dependency.
 - Architectury API: 13.0.8+
 - Java: 21
 
@@ -146,6 +152,7 @@ v1.0.0-FSR (First Stable Release) achieved.
 - **`vX.Y.Z`** — final release without build number, published to all distribution channels
 - Commits are frequent and incremental (no single mega-commit). Successful builds are tagged and pre-released.
 - v1.0.0-FSR is a special case: first stable release, no build numbers applied retroactively.
+- Hotfix releases use **`vX.Y.Z`** (final format, no build number), e.g. `v1.0.1` (hotfix on top of v1.0.0-FSR).
 
 ---
 
@@ -355,7 +362,7 @@ To test features that cannot be verified by headless unit tests (GUI, pathfindin
 
 ### 10.2 Live Testing Rules for AI Assistants
 1. **Deploy Fresh Build:**
-   Before running in-game tests, build the mod (`./gradlew build`) and copy `build/libs/kashub-1.0.0-FSR.jar` into the test instance `mods/` directory (`~/.unai/minecraft/instances/kvr-test-1.21.1/mods/`).
+   Before running in-game tests, build the mod (`./gradlew build`) and copy `build/libs/kashub-1.0.1.jar` into the test instance `mods/` directory (`~/.unai/minecraft/instances/kvr-test-1.21.1/mods/`).
 2. **Launch & Verify Port Binding:**
    - Launch instance via UnAI tool `minecraft.instances.launch(instance="kvr-test-1.21.1")` or daemon API.
    - Wait until instance status indicates ready and verify port 25566 responds (`curl http://localhost:25566/api/status`).
@@ -410,6 +417,6 @@ The following API surface is considered stable and normalized as of Phase 0.5 st
 
 ---
 
-**Last Updated:** 2026-11-11
-**Project Status:** v1.0.0-FSR released (First Stable Release — Fabric + NeoForge 1.21.1)
-**DevNotes Version:** v1.0.0-FSR
+**Last Updated:** 2026-12-19
+**Project Status:** v1.0.1 released (Fabric + NeoForge 1.21.1; KHGui 1.0.12)
+**DevNotes Version:** v1.0.1

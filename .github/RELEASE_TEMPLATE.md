@@ -1,74 +1,47 @@
-# 🎮 Kashub v{VERSION}
+# 🎮 KasHub v{VERSION}
 
 ## What's New
+<!-- Summarize key highlights, fixes, and features for players and scripters -->
 
-### 🛡️ CrashGuard Command
-Protect your scripts from crashes, errors, and performance issues:
+- ✨ ...
+- 🐛 ...
+
+## 📦 Installation & Requirements
+
+### Fabric (Minecraft 1.21.1)
+- [Fabric Loader](https://fabricmc.net/use/) `0.16.0+`
+- [Fabric API](https://modrinth.com/mod/fabric-api) `0.100.0+`
+- Java `21+`
+
+### NeoForge (Minecraft 1.21.1)
+- [NeoForge](https://neoforged.net/) `21.1.x+`
+- [Architectury API](https://modrinth.com/mod/architectury-api) `13.0.8+`
+- Java `21+`
+
+### Optional Integrations
+- **Curios** — `neural` accessory slot for installing Neuro-Implants (reflection-based; slot tags load only when ComputerCraft: Tweaked is installed)
+- **ComputerCraft: Tweaked** — peripheral Deep Scan, `/mnt/cc/<id>/` mounting, the Tier 2 Neuro-Implant item, and Neural Link
+- **KasHub Server Plugin** (`kashub-server-plugin`) — Paper/Spigot server-side control
+
+## 🚀 Quick Start
+1. Drop the jar for your loader into `mods/` (plus required dependencies):
+   - Fabric: `kashub-{VERSION}.jar`
+   - NeoForge: `kashub-neoforge-{VERSION}.jar`
+2. Unlock scripting access: Creative mode, OPs and the `CASUAL` access policy grant it automatically. In Survival with the default `SURVIVAL` policy, craft a **Neuro-Implant (Tier 1)** and install it via the Curios/Trinkets `neural` slot (see [Neural Implant & Deep Scan](https://github.com/KasperStudios/Kashub/blob/main/docs/neural-implant.md)).
+3. Press `K` to open the editor, create a script (`Ctrl+N`), and run it with `F5`:
+
 ```javascript
 crashguard(timeout=10000, minFps=25) {
-    // Your risky code here
-    let blocks = scanner.blocks("diamond_ore", 64)
-}
-```
-
-### 🖥️ System Object
-New global object with essential utilities:
-```javascript
-System.print("Hello!")      // Output to chat and console
-System.log("Debug info")    // Console only
-System.wait(1000)           // Sleep
-System.memory()             // Memory usage
-System.time()               // Current timestamp
-```
-
-### ✨ Other Improvements
-- Enhanced syntax highlighting for object methods
-- Improved validation for object-oriented commands
-- Fixed loop stopping issues
-- Better error detection and reporting
-- Complete V2 API implementation
-
-## Installation
-
-1. Install [Fabric 1.21.1](https://fabricmc.net/use/)
-2. Install [Fabric API](https://modrinth.com/mod/fabric-api)
-3. Download `kashub-{VERSION}.jar` below
-4. Place in your `mods` folder
-5. Launch Minecraft and press `K` to open the editor!
-
-## Quick Start
-
-```javascript
-// Your first script
-crashguard {
-    System.print("Hello from Kashub!")
-    
     let health = player.getHealth()
-    System.print("Health: " + health)
-    
-    if (health < 10) {
-        System.print("Low health! Be careful!")
-    }
+    System.print("Hello from KasHub! Health: " + health)
 }
 ```
 
-## Links
-
-- 📚 [Full Documentation](https://github.com/KasperStudios/Kashub/tree/main/docs)
+## 🔗 Links
+- 📚 [Documentation (EN)](https://github.com/KasperStudios/Kashub/blob/main/docs/README.md) & [Документация (RU)](https://github.com/KasperStudios/Kashub/blob/main/docs/ru/README.md)
+- 📋 [Full Changelog](https://github.com/KasperStudios/Kashub/blob/main/CHANGELOG.md)
 - 💬 [Discord Community](https://discord.gg/gFeWtpEKN9)
 - 🐛 [Report Issues](https://github.com/KasperStudios/Kashub/issues)
-- 🌐 [GitHub Repository](https://github.com/KasperStudios/Kashub)
-
-## Requirements
-
-- Minecraft 1.21.1
-- Fabric Loader 0.16.0+
-- Fabric API 0.100.0+
-
-## Changelog
-
-See [CHANGELOG.md](https://github.com/KasperStudios/Kashub/blob/main/CHANGELOG.md) for full changelog.
 
 ---
-
 Made with ❤️ by KasperStudios

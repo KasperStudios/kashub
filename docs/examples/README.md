@@ -216,32 +216,32 @@ System.print("Safe mining starting...")
 
 crashguard(timeout=30000, minFps=25) {
     let ores = scanner.blocks("diamond_ore", 64)
-    
-    if (ores.count > 0) {
-        System.print("Found " + ores.count + " ores")
-        
+
+    if (ores.length > 0) {
+        System.print("Found " + ores.length + " ores")
+
         let i = 0
-        while (i < ores.count) {
-            let ore = ores.blocks[i]
-            
+        while (i < ores.length) {
+            let ore = ores[i]
+
             // Check safety
             let health = player.getHealth()
             if (health < 10) {
                 System.print("Low health! Stopping.")
                 break
             }
-            
+
             // Mine ore
             player.moveTo(ore.x, ore.y, ore.z)
             System.wait(500)
             player.lookAt(ore.x, ore.y, ore.z)
             player.breakBlock()
             System.wait(2000)
-            
+
             i = i + 1
         }
     }
-    
+
     System.print("Mining complete!")
 }
 ```
@@ -530,4 +530,3 @@ if (invCheck.emptySlots < 5) {
 - [Quick Start Guide](../quick-start.md)
 - [KHScript Syntax](../khscript-syntax.md)
 - [API Reference](../api/system-object.md)
-- [Best Practices](best-practices.md)

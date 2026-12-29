@@ -9,6 +9,11 @@ Outputs a message to the in-game script console.
 - **Parameters:** `message` (string or object)
 - **Returns:** `null`
 
+### `System.log(message)`
+Writes a message to the script log/console without chat output.
+- **Parameters:** `message` (string or object)
+- **Returns:** `null`
+
 ### `System.wait(ms)`
 Pauses the script execution for a specific duration.
 - **Parameters:** `ms` (number, milliseconds)
@@ -26,9 +31,9 @@ Immediately terminates the current script.
 Requests a garbage collection to free up memory (use sparingly).
 - **Returns:** `null`
 
-### `System.getMemory()`
-Returns current memory usage information.
-- **Returns:** `{total: number, free: number, used: number}`
+### `System.memory()`
+Returns current JVM memory usage in megabytes.
+- **Returns:** `{total: number, free: number, used: number, max: number}`
 
 ---
 

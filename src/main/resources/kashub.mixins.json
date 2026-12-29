@@ -2,7 +2,11 @@
 	"required": false,
 	"package": "kasperstudios.kashub.mixin",
 	"compatibilityLevel": "JAVA_21",
-	"mixins": [],
+	"mixins": [
+		"AbstractContainerMenuAccessor",
+		"InventoryMenuMixin",
+		"PlayerImplantMixin"
+	],
 	"client": [
 		"LightTextureMixin",
 		"ChatMixin",

@@ -8,15 +8,13 @@ Welcome to the complete Kashub documentation! This guide will help you master th
 - [Installation Guide](installation.md) - How to install and set up Kashub
 - [Quick Start](quick-start.md) - Your first script in 5 minutes
 - [Editor Guide](editor-guide.md) - Using the built-in code editor
-- [Neural Implant & Scanning](neural-implant.md) - Using the physical implant slot
+- [Neural Implant & Scanning](neural-implant.md) - Neuro-Implant items, Neural Slot and peripheral scanning
 
 ### Language Reference
 - [KHScript Syntax](khscript-syntax.md) - Complete language reference
-- [Variables & Types](variables-types.md) - Working with data
-- [Control Flow](control-flow.md) - Loops, conditions, and functions
-- [Error Handling](error-handling.md) - CrashGuard and debugging
 
 ### API Reference
+- [API Overview](api-overview.md) - Core objects and quick reference
 - [System Object](api/system-object.md) - Global utilities and I/O
 - [Player Object](api/player-object.md) - Player actions and info
 - [Scanner Object](api/scanner-object.md) - Block and entity scanning
@@ -26,30 +24,25 @@ Welcome to the complete Kashub documentation! This guide will help you master th
 - [Game Object](api/game-object.md) - Game settings
 - [Terminal Object](api/terminal-object.md) - Khinux Terminal DSL
 - [VFS Object](api/vfs-object.md) - Virtual File System
-- [CC Object](api/cct-object.md) - CC:T Integration
+- [Math Object](api/math-object.md) - Mathematical helpers
+- [Tag Object](api/tag-object.md) - Item and block tag checks
 
-### Guides & Tutorials
+> `CC` and `w2p` script objects are **not available in v1.0.1** — their pages are kept only as reference for planned v1.1 work:
+> [CC Object (planned)](api/cct-object.md) · [W2P Object (deferred)](api/w2p-object.md)
+
+### Guides
 - [Khinux Terminal Guide](khinux-terminal.md) - Understanding the OS layer
 - [CC:T Integration](cct-integration.md) - Connecting to ComputerCraft
-- [Automation Basics](guides/automation-basics.md) - Core automation concepts
-- [Combat Scripts](guides/combat-scripts.md) - Building combat bots
-- [Mining Scripts](guides/mining-scripts.md) - Automated mining
-- [Farming Scripts](guides/farming-scripts.md) - Farm automation
-- [Performance Optimization](guides/performance.md) - Writing efficient scripts
-
-### Advanced Topics
-- [Debugging](advanced/debugging.md) - Using the debugger
-- [Performance Profiling](advanced/profiling.md) - Optimizing your scripts
-- [VSCode Integration](advanced/vscode-integration.md) - Professional development
-- [Fair Play System](advanced/fair-play.md) - Server-friendly scripting
-
-### Examples
+- [Pathfinding Guide](pathfinding-guide.md) - Movement and navigation
 - [Example Scripts](examples/README.md) - Ready-to-use script collection
-- [Common Patterns](examples/patterns.md) - Reusable code patterns
-- [Best Practices](examples/best-practices.md) - Writing quality scripts
 
-## 🌍 Other Languages
+### Concepts
+- [Roadmap](concepts/ROADMAP_FUTURE.md) - Future plans
+- [KasHub OS Layer Concept](concepts/KASHUB_OS_LAYER_CONCEPT.md)
+- [Package System Concept](concepts/PACKAGE_SYSTEM_CONCEPT.md)
+- [SCS](concepts/SCS.md)
 
+### Other Languages
 - [Русская документация](ru/README.md) - Russian documentation
 
 ## 🚀 Quick Links
@@ -60,18 +53,18 @@ Welcome to the complete Kashub documentation! This guide will help you master th
 
 ## 📖 What is Kashub?
 
-Kashub is a powerful in-game scripting mod for Minecraft that lets you automate repetitive tasks, create custom behaviors, and enhance your gameplay experience. With a beautiful VSCode-style editor built right into the game, you can write, test, and debug scripts without ever leaving Minecraft.
+Kashub is an in-game scripting mod for Minecraft that lets you automate repetitive tasks, create custom behaviors, and extend your gameplay experience. The built-in VSCode-style editor lets you write, run, and debug scripts without leaving Minecraft.
 
 ### Key Features
 
-- **Built-in Code Editor** - Professional editor with syntax highlighting, auto-completion, and 10+ themes
+- **Built-in Code Editor** - Syntax highlighting, auto-completion (as-you-type + `Ctrl+Space`), 6 themes, multi-tab editing, F9/F10/F11 debugging
 - **Modern Scripting Language** - KHScript with object-oriented syntax inspired by JavaScript and Lua
-- **Dual-Mode Terminal** - Proxy local commands or remote CC:T terminal sessions
-- **Khinux OS Layer** - Background processes, VFS, and advanced system management
-- **Rich API** - 50+ methods across 11 core objects for complete game control
+- **Terminal & VFS** - Local shell, Virtual File System, and CC:Tweaked peripheral mounting (`/mnt/cc/<id>/`)
+- **Khinux OS Layer** - Background processes, VFS, and system management
+- **Core API Objects** - `System`, `player`, `scanner`, `vision`, `inventory`, `world`, `game`, `Terminal`, `VFS`, `Math`, `tag`
 - **Safety Features** - CrashGuard protection, FPS monitoring, and timeout handling
-- **Developer Tools** - Full debugger with breakpoints, step-through, and variable watching
-- **Server-Friendly** - Fair play system with server-authoritative control
+- **Developer Tools** - VS Code extension with DAP debugger (breakpoints, step-through, variable inspection)
+- **Server-Friendly** - Access policies and optional server-side plugin for authoritative control
 
 ## 🎯 Who is this for?
 
@@ -82,7 +75,7 @@ Kashub is a powerful in-game scripting mod for Minecraft that lets you automate 
 
 ## 📝 Version Information
 
-This documentation is for **Kashub v1.0.0-FSR** (Minecraft 1.21.1, Fabric/NeoForge)
+This documentation is for **Kashub v1.0.1** (Minecraft 1.21.1, Fabric/NeoForge)
 
 ---
 

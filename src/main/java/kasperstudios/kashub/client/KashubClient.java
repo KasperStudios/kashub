@@ -82,6 +82,9 @@ public class KashubClient {
         kasperstudios.kashub.client.BlackoutRenderer.getInstance().initialize();
         kasperstudios.kashub.client.ComputerInteractionOverlay.initialize();
 
+        // v1.0.1 - apply KasHub theme selection to the KHGui editor/screens
+        kasperstudios.kashub.gui.theme.KhGuiThemeBridge.registerAll();
+
 
         // v0.9.0 - Shutdown modpack scripts when disconnecting from world
         KHClientWrapper.onClientStopping(() -> {
@@ -189,7 +192,7 @@ public class KashubClient {
                 boolean cctLoaded = kasperstudios.kashub.services.integration.ModBridgeManager
                         .getInstance().isModLoaded("computercraft");
                 if (client.screen == null && cctLoaded && implantTier >= 2) {
-                    boolean isHoldingScan = KHClientWrapper.isKeyPressed(GLFW.GLFW_KEY_LEFT_ALT);
+                    boolean isHoldingScan = scanPeripheralKey != null && scanPeripheralKey.isPressed();
                     
                     if (isHoldingScan && implantTier >= 2) {
                         if (scanHoldStartTime == 0) {

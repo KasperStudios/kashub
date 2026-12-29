@@ -15,9 +15,12 @@ These objects are available globally in all scripts.
 | `vision` | Entity detection and raycasting | [api/vision-object.md](api/vision-object.md) |
 | `scanner` | Block scanning and detection | [api/scanner-object.md](api/scanner-object.md) |
 | `game` | Game settings and state (FPS, ping) | [api/game-object.md](api/game-object.md) |
-| `w2p` | World-to-Player utilities (math, angles) | [api/w2p-object.md](api/w2p-object.md) |
+| `Terminal` | Khinux Terminal DSL | [api/terminal-object.md](api/terminal-object.md) |
+| `VFS` | Virtual File System | [api/vfs-object.md](api/vfs-object.md) |
 | `Math` | Mathematical functions | [api/math-object.md](api/math-object.md) |
 | `tag` | Item and block tag checks | [api/tag-object.md](api/tag-object.md) |
+
+> The `w2p` and `cc` objects are **not available in v1.0.1** (removed/deferred to v1.1+).
 
 ## Quick Reference
 

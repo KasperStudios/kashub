@@ -1,5 +1,8 @@
 # 🔗 CC Object
 
+> [!CAUTION]
+> **Not available in v1.0.1.** The KHScript `cc` object is not registered by the interpreter yet. CC:T computers are handled through the in-game UI and `/mnt/cc/<id>/` VFS mounts. This page is kept as a design reference for a future release.
+
 The `cc` object (lowercase) manages the integration with **ComputerCraft: Tweaked**, including discovery and Neural Link connections.
 
 ## Methods

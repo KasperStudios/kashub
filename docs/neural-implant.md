@@ -1,59 +1,68 @@
-# 🧠 Neural Implant & Peripheral Scanning
+# 🧠 Neuro-Implant & Peripheral Scanning
 
-The Neural Implant is the core piece of hardware that enables the Kashub OS and scripting capabilities. Unlike previous versions where the system was always active, Kashub v1.0.0-FSR requires a physical **Neural Implant** item to be equipped in your inventory.
+The Neuro-Implant is the hardware item that unlocks scripting access in Survival mode. In **v1.0.1** the implant lives in a dedicated **Neural Slot** in the player inventory.
 
-## 🕹️ The Implant Slot
+## 🎁 Items
 
-Kashub adds a dedicated **Neural Implant Slot** to the player's inventory screen. 
+| Item | ID | Availability |
+|------|----|--------------|
+| **Neuro-Implant (Tier 1)** | `kashub:neuro_implant_t1` | Always registered, craftable in Survival |
+| **Neuro-Implant (Tier 2)** | `kashub:neuro_implant_t2` | Always registered; recipe and use require ComputerCraft: Tweaked |
 
-### How to Access
+**Tier 1 recipe (Survival):**
+
+```
+I R I
+C G C
+I R I
+```
+
+- `I` — Iron Ingot
+- `R` — Redstone
+- `C` — Copper Ingot
+- `G` — Glass Pane
+
+**Tier 2 recipe** (requires CC:T; the item cannot be used without it): gold ingots, redstone blocks, CC:T Wired Modems and a Tier 1 implant.
+
+## 🕹️ The Neural Slot
+
+Kashub adds a dedicated **Neural Slot** to the player's inventory screen (chip icon, next to the offhand slot).
+
 1. Open your inventory (`E`).
-2. Look for the custom slot with a brain/chip icon (typically near the armor slots).
-3. Place a **Neural Implant** item into this slot to boot the Kashub system.
+2. Place a **Neuro-Implant** into the Neural Slot.
+3. The implant is persisted with your player data, the injection sequence plays, and the scripting interface unlocks (`K`).
 
-### Why use a dedicated slot?
-- **Equip-on-Use**: The system only boots when the hardware is physically connected.
-- **Tiers**: Higher-tier implants (Creative, Elite, Standard) provide more features like increased scanning range, faster execution, or access to the CC:T bridge.
-- **Immersive Feedback**: If the implant is removed, scripts will automatically pause and the IDE will enter "Offline Mode".
+- Removing the implant from the slot drops your implant tier back to 0 (and revokes Survival access).
+- Tier is saved in player NBT (`KashubImplantItem` + `KashubImplantTier`) and survives relogging.
+- **Curios** is optional: right-clicking with an implant installs it into the Curios `neural` slot when Curios is loaded.
 
-## 🔍 Peripheral Scanning
+## 🔓 Access Policy
 
-One of the most powerful features of the Neural Implant is the **Deep Scan** utility. This allows you to discover and interact with blocks that have advanced functionality (peripherals).
+Access is decided by `AccessPolicy.hasAccess()` / `getImplantTier()`:
+
+- **Creative / Spectator**: full access (tier 3).
+- **OP (permission level 2+)**: full access.
+- **`accessPolicy: "CASUAL"` in config**: full access with Tier 2 features, no implant required.
+- **`accessPolicy: "SURVIVAL"` (default)**: requires an installed implant in the Neural Slot (or Curios slot).
+
+## 🔍 Peripheral Scanning (Deep Scan)
+
+Scanning discovers ComputerCraft peripherals and exposes their methods in the in-game documentation panel.
+
+### Requirements
+- **ComputerCraft: Tweaked** must be loaded (scanning is disabled otherwise).
+- **Tier 2 access** (Tier 2 implant, Creative mode, or `CASUAL` policy) is required.
 
 ### How to Scan
-1. Look at a functional block (e.g., a Chest, Furnace, or a ComputerCraft Computer).
-2. Hold the **Left Alt** key (default).
-3. You will see a scanning animation and sound.
-4. Once completed, the block is added to your **Compendium**.
+1. Look at a block.
+2. Hold **Left Alt** (rebindable in Controls → Key Binds → Kashub) for **1 second** while no GUI is open.
+3. On completion KasHub sends a scan request to the server; the discovered peripheral type and its methods are saved in `ScannedPeripheralManager`, and the **Peripheral Scan** screen opens.
+4. Scanned peripherals appear in the Documentation panel, where you can reopen their details.
 
-### Scanning Tiers
-- **Standard Implant**: 5-block reach, basic block data.
-- **Elite Implant**: 15-block reach, reveals NBT data and hidden methods.
-- **Creative Implant**: Infinite reach, instant scanning.
-
-## 🎯 Scanned Peripherals Compendium
-
-Once a block is scanned, it is registered in your internal database. This unlocks:
-1. **IDE Documentation**: The specific methods for that block type appear in your Documentation panel.
-2. **Scripting Access**: You can now target that block using the `scanner` or `cc` API objects.
-3. **Remote Control**: For CC:T computers, scanning is required before you can establish a "Neural Link".
-
-## 🛠️ Scripting with Scanning
-
-You can query your scanned peripherals directly in KHScript:
-
-```javascript
-// Get all scanned chests within 10 blocks
-let chests = scanner.blocks("chest", 10);
-
-// Print the inventory status of the nearest one
-if (chests.length() > 0) {
-    let nearest = chests.get(0);
-    System.print("Chest at " + nearest.pos + " contains " + nearest.itemCount + " items.");
-}
-```
+### Notes
+- Scanned data lives in memory for the current session (there is no persistent "Compendium" database).
 
 ---
 
 > [!TIP]
-> Always keep your Neural Implant updated to the highest tier available to maximize your automation reach and scanning depth.
+> Scanning is required before establishing a **Neural Link** with a CC:T computer — see [CC:T Integration](cct-integration.md).

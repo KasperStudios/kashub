@@ -88,6 +88,10 @@ public class ClientNetworkingHandlers {
     public static void handleImplantSync(IPacketPayload packet, IPacketContext context) {
         NetworkingPayloads.ImplantSyncPayload payload = (NetworkingPayloads.ImplantSyncPayload) packet;
         context.execute(() -> {
+            net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
+            if (mc.player instanceof kasperstudios.kashub.core.IImplantData data) {
+                data.setImplantTier(payload.tier());
+            }
             kasperstudios.kashub.core.Environment.getInstance().setImplantTier(payload.tier());
         });
     }

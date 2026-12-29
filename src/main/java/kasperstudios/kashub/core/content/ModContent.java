@@ -15,12 +15,10 @@ public class ModContent {
         java.util.List<Item> tabItems = new java.util.ArrayList<>();
         tabItems.add(NEURO_IMPLANT_T1);
 
-        // T2 requires ComputerCraft: Tweaked
-        if (KHWrapper.get().isModLoaded("computercraft")) {
-            NEURO_IMPLANT_T2 = new NeuroImplantItem(new Item.Properties().stacksTo(1), 2);
-            KHWrapper.get().registerItem("neuro_implant_t2", NEURO_IMPLANT_T2);
-            tabItems.add(NEURO_IMPLANT_T2);
-        }
+        // T2 is always registered so item tags (curios:neural) resolve; using/crafting it still requires CC:T
+        NEURO_IMPLANT_T2 = new NeuroImplantItem(new Item.Properties().stacksTo(1), 2);
+        KHWrapper.get().registerItem("neuro_implant_t2", NEURO_IMPLANT_T2);
+        tabItems.add(NEURO_IMPLANT_T2);
 
         // Creative Tab with T1 as the icon
         KHWrapper.get().registerCreativeTab("main", 

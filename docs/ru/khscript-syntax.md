@@ -1,6 +1,6 @@
 # Справочник по синтаксису KHScript
 
-Полный справочник по языку KHScript в Kashub v1.0.0-FSR.
+Полный справочник по языку KHScript в Kashub v1.0.1.
 
 > Английская версия — [../khscript-syntax.md](../khscript-syntax.md).
 

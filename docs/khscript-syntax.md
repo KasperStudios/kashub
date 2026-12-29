@@ -1,6 +1,6 @@
 # KHScript Syntax Reference
 
-Complete reference for the KHScript language used in Kashub v1.0.0-FSR.
+Complete reference for the KHScript language used in Kashub v1.0.1.
 
 ## Overview
 

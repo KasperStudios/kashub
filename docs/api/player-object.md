@@ -4,9 +4,21 @@ The `player` object provides methods for controlling the local player, querying 
 
 ## Methods
 
-### `player.pos()`
-Returns the player's current world position.
+### `player.getPos()`
+Returns the player's current world position (aliases: `getX()`, `getY()`, `getZ()`).
 - **Returns:** `{x: number, y: number, z: number}`
+
+### `player.getName()`
+Returns the player's username.
+- **Returns:** `string`
+
+### `player.getHealth()`
+Returns the player's current health (0–20).
+- **Returns:** `number`
+
+### `player.getHunger()`
+Returns the player's current hunger level (0–20).
+- **Returns:** `number`
 
 ### `player.jump()`
 Makes the player perform a single jump.
@@ -35,10 +47,6 @@ Attacks the specified entity or the entity currently in the player's crosshairs.
 Simulates a right-click interaction with the block or entity in the player's crosshairs.
 - **Returns:** `null`
 
-### `player.isCreative()`
-Checks if the player is currently in Creative mode.
-- **Returns:** `boolean`
-
 ### `player.getYaw()`
 Returns the player's current horizontal rotation.
 - **Returns:** `number`
@@ -47,14 +55,23 @@ Returns the player's current horizontal rotation.
 Returns the player's current vertical rotation.
 - **Returns:** `number`
 
-### `player.swing()`
-Plays the arm swing animation for the main hand.
-- **Returns:** `null`
-
-### `player.sneak(state)`
-Sets the player's sneaking (crouching) state.
+### `player.sprint(state)`
+Toggles sprinting.
 - **Parameters:** `state` (boolean)
 - **Returns:** `null`
+
+### `player.input(action, type)`
+Simulates a movement/input action.
+- **Parameters:** `action` — `forward`/`w`, `back`/`s`, `left`/`a`, `right`/`d`, `jump`/`space`, `sneak`/`shift`, `sprint`, `attack`/`leftclick`, `use`/`rightclick`; `type` — `press` or `tap`
+- **Returns:** `boolean`
+
+### `player.breakBlock()`
+Breaks the block currently at the player's crosshair.
+- **Returns:** `boolean`
+
+### `player.placeBlock(name)`
+Places the specified block from the hotbar at the current target.
+- **Returns:** `boolean`
 
 ---
 

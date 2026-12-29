@@ -4,23 +4,24 @@ The `scanner` object allows for bulk detection of blocks and entities in a radiu
 
 ## Methods
 
-### `scanner.blocks(id, radius, [limit])`
-Searches for blocks matching the ID within the specified radius.
-- **Parameters:** `id` (string), `radius` (number), `limit` (optional int).
-- **Returns:** List of block data objects `{id, x, y, z}`.
+### `scanner.blocks(id, [radius])`
+Searches for blocks whose ID contains `id` within the specified radius (default 32; `*` matches all blocks).
+- **Parameters:** `id` (string), `radius` (number)
+- **Returns:** List of block data objects `{id, x, y, z, dist}`, sorted by distance.
 
-### `scanner.entities(id, radius, [limit])`
-Searches for entities matching the ID within the specified radius.
-- **Parameters:** `id` (string), `radius` (number), `limit` (optional int).
-- **Returns:** List of entity data objects.
+### `scanner.entities(id, [radius])`
+Searches for entities matching the ID within the specified radius (default 32; supports `*`, `living`, `monsters`, `players` or an entity ID).
+- **Parameters:** `id` (string), `radius` (number)
+- **Returns:** List of entity data objects `{type, id, x, y, z, health?}`.
 
-### `scanner.peripherals(radius)`
-Finds all blocks within range that support advanced interaction (e.g., inventories, machines, CC:T computers).
-- **Returns:** List of peripheral objects.
+### `scanner.getBlock(x, y, z)`
+Returns the block ID string at the given coordinates.
 
-### `scanner.deepScan()`
-Performs a deep scan of the block or entity currently in crosshair, adding it to the **Compendium**.
-- **Returns:** `boolean` (true if a new entry was discovered).
+### `scanner.isSolid(x, y, z)`
+Returns `true` if the block at the given coordinates is solid.
+
+### `scanner.isAir(x, y, z)`
+Returns `true` if the block at the given coordinates is air.
 
 ---
 

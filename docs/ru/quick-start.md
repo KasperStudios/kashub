@@ -2,13 +2,11 @@
 
 Освоить Kashub можно за 5 минут. Это руководство научит подготовить «железо» и написать первый скрипт.
 
-## 🛠️ Шаг 0: Нейроимплант
+## 🛠️ Шаг 0: Доступ
 
-Kashub работает через физический **нейроимплант**. Без него IDE и скриптовый движок остаются офлайн.
+В **творческом режиме**, у **оператора (уровень прав 2+)**, а также при `"accessPolicy": "CASUAL"` в `config/kashub/config.json` доступ к скриптам открыт сразу.
 
-1. **Получите имплант**: в творческом режиме найдите «Neural Implant». В выживании скрафтите Standard Neural Implant.
-2. **Установите его**: откройте инвентарь (`E`) и положите имплант в специальный слот со значком мозга.
-3. **Загрузка**: прозвучит звук запуска, и Kashub OS начнёт инициализацию.
+В **выживании** с политикой по умолчанию `SURVIVAL` нужен **нейроимплант**: скрафтите **Neuro-Implant (Tier 1)** и положите его в **Neural Slot** в инвентаре (иконка чипа рядом со слотом левой руки). Имплант и его уровень сохраняются в данных игрока. Подробнее — [Нейроимплант и сканирование](../neural-implant.md).
 
 ## 📝 Первый скрипт
 
@@ -29,12 +27,14 @@ Kashub работает через физический **нейроимплан
 System.print("Initializing Neural Link...");
 
 // Получаем информацию об игроке
-let pos = player.pos();
-let health = player.isCreative() ? "Infinite" : 20;
+let name = player.getName();
+let pos = player.getPos();
+let health = player.getHealth();
 
 // Выводим информацию
+System.print("Player: " + name);
 System.print("Position: " + pos.x + ", " + pos.y + ", " + pos.z);
-System.print("Mode: " + (player.isCreative() ? "Creative" : "Survival"));
+System.print("Health: " + health);
 
 System.print("Neural Link Stable!");
 ```

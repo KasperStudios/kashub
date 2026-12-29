@@ -1,5 +1,8 @@
 # ⏺️ W2P (Write-to-Play) Object
 
+> [!CAUTION]
+> **Not available in v1.0.1.** Macro recording/playback (W2PObject) was removed from v1.0.0-FSR scope and deferred to v1.1+. This page is kept as a design reference only.
+
 The `w2p` object controls the **Macro Recording** system, allowing scripts to record and replay player actions.
 
 ## Methods

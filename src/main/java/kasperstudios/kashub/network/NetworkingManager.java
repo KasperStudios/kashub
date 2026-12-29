@@ -155,7 +155,7 @@ public class NetworkingManager {
         try {
             JsonObject json = new JsonObject();
             json.addProperty("modId", "kashub");
-            json.addProperty("version", "1.0.0");
+            json.addProperty("version", "1.0.1");
             json.addProperty("platform", System.getProperty("os.name"));
             
             JsonObject caps = new JsonObject();

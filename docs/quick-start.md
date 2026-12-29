@@ -2,13 +2,11 @@
 
 Get started with Kashub in just 5 minutes! This guide will teach you how to set up your hardware and write your first script.
 
-## 🛠️ Step 0: The Neural Implant
+## 🛠️ Step 0: Access
 
-Kashub is powered by a physical **Neural Implant**. Without it, the IDE and scripting engine will remain offline.
+In **Creative mode**, as an **OP (permission level 2+)**, or with `"accessPolicy": "CASUAL"` in `config/kashub/config.json`, scripting access is available immediately.
 
-1. **Obtain an Implant**: In Creative mode, search for "Neural Implant". In Survival, craft a Standard Neural Implant.
-2. **Equip it**: Open your inventory (`E`) and place the implant into the dedicated slot with the brain icon.
-3. **Boot Up**: You will hear a startup sound, and the Kashub OS will begin initializing.
+In **Survival** with the default `SURVIVAL` policy, access requires a **Neuro-Implant**: craft **Neuro-Implant (Tier 1)** and place it into the **Neural Slot** in your inventory (chip icon, next to the offhand slot). The implant and its tier are saved with your player data. See [Neural Implant & Scanning](neural-implant.md).
 
 ## 📝 Your First Script
 
@@ -29,12 +27,14 @@ Copy and paste this code into the editor:
 System.print("Initializing Neural Link...");
 
 // Get player information
-let pos = player.pos();
-let health = player.isCreative() ? "Infinite" : 20;
+let name = player.getName();
+let pos = player.getPos();
+let health = player.getHealth();
 
 // Display information
+System.print("Player: " + name);
 System.print("Position: " + pos.x + ", " + pos.y + ", " + pos.z);
-System.print("Mode: " + (player.isCreative() ? "Creative" : "Survival"));
+System.print("Health: " + health);
 
 System.print("Neural Link Stable! 🎉");
 ```

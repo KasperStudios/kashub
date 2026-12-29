@@ -2,6 +2,23 @@
 
 All notable changes to Kashub will be documented in this file.
 
+## [v1.0.1] - 2026-12-19 (hotfix)
+
+### 🧠 Neural Implant & Hardware Slot
+- **Built-in Neural Slot** — the player inventory now has a dedicated Neural Implant slot (`PlayerImplantMixin` + `InventoryMenuMixin` + `ImplantSlot`). Place a Neuro-Implant into it to unlock Survival scripting access.
+- **Persistent implant tier** — the implanted item and tier are saved in player NBT (`KashubImplantItem` / `KashubImplantTier`), restored on relog, and synced to the client on join/tick via `ImplantSyncPayload`.
+- **Removing the implant drops access** — taking the implant out of the slot resets the tier to 0.
+- **Curios remains optional** — right-click still attempts Curios `neural` slot installation when Curios is loaded; the built-in slot works without any accessory mod.
+
+### 🪟 Editor & UI (KHGui 1.0.12)
+- **As-you-type completion** — the completion popup opens while typing (from 2 identifier characters or immediately after `.`); `Ctrl+Space` still opens it manually.
+- **`Ctrl+\` console alias** — the Khinux Terminal/console toggles with ``Ctrl + ` `` or `Ctrl + \`.
+- **In-editor debug keys** — `F9` toggles a breakpoint on the cursor line, `F10`/`F11`/`Shift+F11` step over/into/out while a script is paused in the debugger; breakpoints are read from and written to `DebugManager`.
+- **Editor themes wired to KasHub settings** — the 6 built-in KasHub themes (`Catppuccin Mocha`, `Tokyo Night`, `Dracula`, `One Dark Pro`, `Cyberpunk`, `Midnight Blue`) are registered into KHGui's `ThemeManager` and applied to the editor when selected in Settings.
+
+### ⌨️ Input
+- **Rebindable Deep Scan key** — the peripheral scan hold now reads the registered `key.kashub.scan_peripheral` key binding instead of a hard-coded `Left Alt`.
+
 ## [v1.0.0-FSR] - 2026-11-22
 
 ### 🚀 First Stable Release (FSR)

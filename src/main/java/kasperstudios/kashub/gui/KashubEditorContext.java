@@ -125,7 +125,7 @@ public class KashubEditorContext implements IEditorContext, IConsoleProvider, IH
                 openFiles.put("welcome.kh", welcome);
             } else {
                 openFiles.put("welcome.kh", "// ==========================================\n" +
-                        "// Welcome to KasHub (v1.0.0-FSR)\n" +
+                        "// Welcome to KasHub (v1.0.1)\n" +
                         "// ==========================================\n" +
                         "System.print(\"§a[KasHub] Welcome to KasHub Scripting Engine!\")\n\n" +
                         "let name = player.getName()\n" +
@@ -215,7 +215,7 @@ public class KashubEditorContext implements IEditorContext, IConsoleProvider, IH
 
     @Override
     public String getTitleText() {
-        return "v1.0.0-FSR";
+        return "v1.0.1";
     }
 
     @Override
@@ -467,8 +467,43 @@ public class KashubEditorContext implements IEditorContext, IConsoleProvider, IH
 
     @Override
     public java.util.Set<Integer> getBreakpoints() {
-        // Breakpoints not yet persisted in Task
-        return new java.util.HashSet<>();
+        String currentFile = getCurrentFile();
+        if (currentFile == null) return new java.util.HashSet<>();
+        return new java.util.HashSet<>(
+                kasperstudios.kashub.debug.DebugManager.getInstance().getBreakpoints(currentFile));
+    }
+
+    @Override
+    public void toggleBreakpoint(int line) {
+        String currentFile = getCurrentFile();
+        if (currentFile == null || line <= 0) return;
+        kasperstudios.kashub.debug.DebugManager.getInstance().toggleBreakpoint(currentFile, line);
+    }
+
+    private kasperstudios.kashub.core.Task pausedDebugTask() {
+        kasperstudios.kashub.debug.DebugManager dm = kasperstudios.kashub.debug.DebugManager.getInstance();
+        for (kasperstudios.kashub.core.Task task : kasperstudios.kashub.core.TaskManager.getInstance().getTasks()) {
+            if (dm.isPaused(task.getId())) return task;
+        }
+        return null;
+    }
+
+    @Override
+    public void debugStepOver() {
+        kasperstudios.kashub.core.Task task = pausedDebugTask();
+        if (task != null) kasperstudios.kashub.debug.DebugManager.getInstance().stepOver(task.getId());
+    }
+
+    @Override
+    public void debugStepInto() {
+        kasperstudios.kashub.core.Task task = pausedDebugTask();
+        if (task != null) kasperstudios.kashub.debug.DebugManager.getInstance().stepInto(task.getId());
+    }
+
+    @Override
+    public void debugStepOut() {
+        kasperstudios.kashub.core.Task task = pausedDebugTask();
+        if (task != null) kasperstudios.kashub.debug.DebugManager.getInstance().stepOut(task.getId());
     }
 
     @Override

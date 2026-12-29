@@ -334,6 +334,7 @@ public class SettingsDialog extends Screen {
         if (isButtonClicked(themeX, buttonY, buttonWidth, buttonHeight, mouseX, mouseY)) {
             theme = ThemeManager.nextTheme();
             KashubConfig.getInstance().editorTheme = theme.id;
+            kasperstudios.kashub.gui.theme.KhGuiThemeBridge.apply(theme);
             if (onThemeChange != null) {
                 onThemeChange.run();
             }
