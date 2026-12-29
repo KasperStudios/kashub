@@ -57,7 +57,7 @@ Kashub is an in-game scripting mod for Minecraft that lets you automate repetiti
 
 ### Key Features
 
-- **Built-in Code Editor** - Syntax highlighting, auto-completion (as-you-type + `Ctrl+Space`), 6 themes, multi-tab editing, F9/F10/F11 debugging
+- **Built-in Code Editor** - Syntax highlighting, auto-completion (as-you-type + `Ctrl+Space`), 6 themes, multi-tab editing, F9/F10/F7 debugging
 - **Modern Scripting Language** - KHScript with object-oriented syntax inspired by JavaScript and Lua
 - **Terminal & VFS** - Local shell, Virtual File System, and CC:Tweaked peripheral mounting (`/mnt/cc/<id>/`)
 - **Khinux OS Layer** - Background processes, VFS, and system management

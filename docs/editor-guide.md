@@ -27,7 +27,7 @@ Press `K` (default keybind) to open the editor. You can rebind `K` (and `Z`) in 
 | ``Ctrl + ` `` / `Ctrl + \` | Toggle console / Khinux Terminal |
 | `F5` | Run script |
 | `F9` | Toggle breakpoint at cursor line |
-| `F10` / `F11` / `Shift+F11` | Step over / Step into / Step out (while paused) |
+| `F10` / `F7` / `Shift+F7` | Step over / Step into / Step out (while paused) |
 | `Esc` | Close editor |
 
 ## Auto-Completion
@@ -47,7 +47,7 @@ The in-game documentation viewer (`DocsDialog`) has **COPY** buttons for method 
 
 - Click the editor gutter next to a line number (or press `F9`) to toggle a breakpoint. Breakpoints are shown in the gutter.
 - Press `F5` to run; when a breakpoint is hit the script pauses on that line.
-- While paused: `F10` steps over, `F11` steps into, `Shift+F11` steps out.
+- While paused: `F10` steps over, `F7` steps into, `Shift+F7` steps out.
 - Step over / step into / variable inspection are also available from the **VS Code extension** (`kashub-vscode`) over DAP.
 
 ## Themes

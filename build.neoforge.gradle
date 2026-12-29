@@ -61,8 +61,8 @@ configurations {
 
 dependencies {
     // KHGui Library (neoforge version)
-    shadowBundle "kasperstudios.khgui:khgui-neoforge:1.0.12"
-    implementation "kasperstudios.khgui:khgui-neoforge:1.0.12"
+    shadowBundle "kasperstudios.khgui:khgui-neoforge:1.0.13"
+    implementation "kasperstudios.khgui:khgui-neoforge:1.0.13"
 
     // KHWrapper Bridge (neoforge version)
     shadowBundle "com.kasperstudios.khwrapper:khwrapper-neoforge:1.0.17"

@@ -13,7 +13,7 @@ All notable changes to Kashub will be documented in this file.
 ### 🪟 Editor & UI (KHGui 1.0.12)
 - **As-you-type completion** — the completion popup opens while typing (from 2 identifier characters or immediately after `.`); `Ctrl+Space` still opens it manually.
 - **`Ctrl+\` console alias** — the Khinux Terminal/console toggles with ``Ctrl + ` `` or `Ctrl + \`.
-- **In-editor debug keys** — `F9` toggles a breakpoint on the cursor line, `F10`/`F11`/`Shift+F11` step over/into/out while a script is paused in the debugger; breakpoints are read from and written to `DebugManager`.
+- **In-editor debug keys** — `F9` toggles a breakpoint on the cursor line, `F10`/`F7`/`Shift+F7` step over/into/out (F11 is reserved by Minecraft fullscreen) while a script is paused in the debugger; breakpoints are read from and written to `DebugManager`.
 - **Editor themes wired to KasHub settings** — the 6 built-in KasHub themes (`Catppuccin Mocha`, `Tokyo Night`, `Dracula`, `One Dark Pro`, `Cyberpunk`, `Midnight Blue`) are registered into KHGui's `ThemeManager` and applied to the editor when selected in Settings.
 
 ### ⌨️ Input

@@ -156,7 +156,7 @@ onEvent onDamage {
 | ``Ctrl + ` `` / `Ctrl + \` | Toggle Console / Khinux Terminal (in editor) |
 | `F5` | Run script (in editor) |
 | `F9` | Toggle breakpoint at current line (in editor) |
-| `F10` / `F11` / `Shift + F11` | Step over / Step into / Step out (while paused in debug) |
+| `F10` / `F7` / `Shift + F7` | Step over / Step into / Step out (while paused in debug) |
 
 Debugging is also available from the VS Code extension over DAP (breakpoints, stepping, variable inspection).
 

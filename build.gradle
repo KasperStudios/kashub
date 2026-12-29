@@ -45,10 +45,10 @@ dependencies {
 	
 	
 	// KHGui Library (fabric JAR already includes all common classes via shadow bundle)
-	modImplementation("kasperstudios.khgui:khgui-fabric:1.0.12") {
+	modImplementation("kasperstudios.khgui:khgui-fabric:1.0.13") {
 		exclude group: 'org.spongepowered', module: 'mixin'
 	}
-	include "kasperstudios.khgui:khgui-fabric:1.0.12"
+	include "kasperstudios.khgui:khgui-fabric:1.0.13"
 
 	// KHWrapper Bridge (using dev jars for Mojang mappings sync)
 	modImplementation("com.kasperstudios.khwrapper:khwrapper-common:1.0.17:dev") {
