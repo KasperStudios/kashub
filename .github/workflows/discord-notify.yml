@@ -1,4 +1,4 @@
-name: Discord Notify & Auto Release
+name: Discord Notify
 
 on:
   push:
