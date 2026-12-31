@@ -45,7 +45,7 @@ To create a robust, extensible environment for Minecraft modding and automation 
 ## 2. Current Status
 
 ### Status summary
-Current release: v1.0.1 — hotfix (2026-12-19) on top of v1.0.0-FSR (2026-11-22).
+Current release: v1.0.1 — hotfix (2026-12-31) on top of v1.0.0-FSR (2026-11-22).
 
 ### Implemented
 - [x] **Stabilized Core Engine (v1.0.0-FSR)**.
@@ -80,10 +80,10 @@ Current release: v1.0.1 — hotfix (2026-12-19) on top of v1.0.0-FSR (2026-11-22
 - [x] **Content bleeding between tabs fixed** — every path that changes the active tab (`tick` change detection, explorer click, tab switch, close) funnels through one `syncFromContext()` that re-reads content, `lastTabIndex`, `lastFile`, `lastContent` and re-clamps scroll, so a stale index can no longer overwrite a sibling tab's text.
 - [x] **`activeTabIndex` keeps the same file selected after close** — closing a tab left of the active one decrements the index instead of silently jumping to a different file.
 
-### Fixed (v1.0.1 / KHGui 1.0.12)
+### Fixed (v1.0.1 / KHGui 1.0.13)
 - [x] **Built-in Neural Slot implemented** — `PlayerImplantMixin` implements `IImplantData` + `IImplantInventoryAccess` and persists the implant stack/tier in player NBT (`KashubImplantItem`, `KashubImplantTier`); `InventoryMenuMixin` adds `ImplantSlot` at (77, 44); `ImplantInventory` updates tier, triggers `InjectionService` and sends `ImplantSyncPayload`. `InjectionService.tick(server)` syncs tier on join/change; `handleImplantSync` also sets the client player's tier. Removing the implant resets tier to 0.
 - [x] **Rebindable Deep Scan key** — `KashubClient` now reads the registered `scanPeripheralKey` handle (`isPressed()`) instead of hard-coded `GLFW_KEY_LEFT_ALT`.
-- [x] **Autocomplete as-you-type** — KHGui 1.0.12 (rebuilt from the `trigger completion as you type and after a dot` commit) opens completion from 2 typed chars or after `.`; `Ctrl+Space` still works.
+- [x] **Autocomplete as-you-type** — KHGui 1.0.12+ (rebuilt from the `trigger completion as you type and after a dot` commit) opens completion from 2 typed chars or after `.`; `Ctrl+Space` still works.
 - [x] **Editor debug keys + breakpoints** — KHGui `IEditorContext` gained `toggleBreakpoint/debugStepOver/debugStepInto/debugStepOut`; `CodeEditorScreen` handles F9/F10/F7/Shift+F7; `KashubEditorContext` wires them to `DebugManager` and exposes `getBreakpoints()`.
 - [x] **Ctrl+backslash console alias** — KHGui toggles the console on Ctrl+grave or Ctrl+backslash.
 - [x] **Themes applied to editor** — `KhGuiThemeBridge` registers KasHub's 6 `EditorTheme` palettes into KHGui `ThemeManager` and applies the selected theme from Settings (initial + on cycle).
@@ -99,7 +99,7 @@ Current release: v1.0.1 — hotfix (2026-12-19) on top of v1.0.0-FSR (2026-11-22
 
 - ~~**Documentation UI (DocsDialog)**~~ — Resolved: `DocsDialog` has COPY hotspots (`copyHotspots` + `CopyFlash`) for per-method and per-section snippets; they copy to the clipboard.
 
-- ~~**Autocomplete & Code Completion**~~ — Resolved in v1.0.1 / KHGui 1.0.12: completion pops up while typing (2+ identifier chars or after `.`), `Ctrl+Space` remains manual trigger.
+- ~~**Autocomplete & Code Completion**~~ — Resolved in v1.0.1 / KHGui 1.0.12+: completion pops up while typing (2+ identifier chars or after `.`), `Ctrl+Space` remains manual trigger.
 
 - **Pathfinding / Movement**:
   - Creative Mode Navigation & Flight Fallback Strategy:
@@ -118,7 +118,7 @@ Current release: v1.0.1 — hotfix (2026-12-19) on top of v1.0.0-FSR (2026-11-22
 
 ### Planned / TODO
 - [ ] **File Explorer Drag & Drop**: Drag & drop support in sidebar file tree for moving files between directories / folders in VFS.
-- [x] **Neuro-Implant** (Phase 1) — completed in v1.0.1: built-in Neural Slot in `InventoryMenu` + `ImplantSlot`, `IImplantData`/`IImplantInventoryAccess` on `Player` via mixin, NBT persistence, server→client tier sync, Curios reflection install kept as optional path. Trinkets remains unwired; Curios/Trinkets slot tags stay load-conditioned on `computercraft`.
+- [x] **Neuro-Implant** (Phase 1) — completed in v1.0.1: built-in Neural Slot in `InventoryMenu` + `ImplantSlot`, `IImplantData`/`IImplantInventoryAccess` on `Player` via mixin, NBT persistence, server→client tier sync, Curios reflection install kept as optional path. Trinkets remains unwired. `neuro_implant_t2` is always registered (so `curios:neural` tags resolve without CC:T); its recipe and use still require `computercraft`.
 - [ ] **Advanced Interaction Reach** - Hand-reach based detection (max 10-15 blocks).
 - [ ] **ComputerCraft Integrated Documentation** - KHScript tutorials inside CC terminal.
 - [ ] Marketplace & Community features (v1.1.0).
@@ -143,7 +143,7 @@ Current release: v1.0.1 — hotfix (2026-12-19) on top of v1.0.0-FSR (2026-11-22
 
 ### Versions
 - Minecraft: 1.21.1
-- Fabric Loader: >=0.16.0 declared in `fabric.mod.json` (build uses `loader_version=0.16.10`). NOTE: an earlier revision of this file stated >=0.18.4 for KHGui/Architectury compatibility — reconcile with a real launch test before raising the dependency.
+- Fabric Loader: >=0.16.0 declared in `fabric.mod.json` (build uses `loader_version=0.18.4`; live-tested on Fabric Loader 0.20.1).
 - Architectury API: 13.0.8+
 - Java: 21
 
@@ -417,6 +417,6 @@ The following API surface is considered stable and normalized as of Phase 0.5 st
 
 ---
 
-**Last Updated:** 2026-12-19
-**Project Status:** v1.0.1 released (Fabric + NeoForge 1.21.1; KHGui 1.0.12)
+**Last Updated:** 2026-12-31
+**Project Status:** v1.0.1 release prepared (Fabric + NeoForge 1.21.1; KHGui 1.0.13)
 **DevNotes Version:** v1.0.1

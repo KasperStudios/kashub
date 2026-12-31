@@ -37,7 +37,7 @@
   - Wrap risky loops in `crashguard(timeout=10000, minFps=25) { ... }` to automatically stop runaway scripts and protect your FPS.
 - **🧠 Neuro-Implant & Peripheral Scanning**
   - Survival access gating via **Neuro-Implant** items: **Tier 1** (craftable) and **Tier 2** (crafting/using requires ComputerCraft: Tweaked), placed in a dedicated **Neural Slot** in the player inventory. Creative mode, OPs and the `CASUAL` access policy grant access without an implant.
-  - With ComputerCraft: Tweaked installed and Tier 2 access, hold `Left Alt` while looking at a block to **Deep Scan** the targeted peripheral.
+  - With ComputerCraft: Tweaked installed and Tier 2 access, hold the **Deep Scan** key (default `Left Alt`, rebindable) while looking at a block to **Deep Scan** the targeted peripheral.
 - **💻 Khinux Terminal & ComputerCraft Bridge**
   - Integrated shell (``Ctrl + ` `` or `Ctrl + \`) with Virtual File System (`~` scripts folder and `/mnt/cc/<id>/` for CC:Tweaked peripherals).
   - Connect to **ComputerCraft: Tweaked** computers via **Neural Link** to edit and run remote scripts directly from KasHub.

@@ -2,7 +2,7 @@
 
 All notable changes to Kashub will be documented in this file.
 
-## [v1.0.1] - 2026-12-19 (hotfix)
+## [v1.0.1] - 2026-12-31 (hotfix)
 
 ### 🧠 Neural Implant & Hardware Slot
 - **Built-in Neural Slot** — the player inventory now has a dedicated Neural Implant slot (`PlayerImplantMixin` + `InventoryMenuMixin` + `ImplantSlot`). Place a Neuro-Implant into it to unlock Survival scripting access.
@@ -10,7 +10,7 @@ All notable changes to Kashub will be documented in this file.
 - **Removing the implant drops access** — taking the implant out of the slot resets the tier to 0.
 - **Curios remains optional** — right-click still attempts Curios `neural` slot installation when Curios is loaded; the built-in slot works without any accessory mod.
 
-### 🪟 Editor & UI (KHGui 1.0.12)
+### 🪟 Editor & UI (KHGui 1.0.13)
 - **As-you-type completion** — the completion popup opens while typing (from 2 identifier characters or immediately after `.`); `Ctrl+Space` still opens it manually.
 - **`Ctrl+\` console alias** — the Khinux Terminal/console toggles with ``Ctrl + ` `` or `Ctrl + \`.
 - **In-editor debug keys** — `F9` toggles a breakpoint on the cursor line, `F10`/`F7`/`Shift+F7` step over/into/out (F11 is reserved by Minecraft fullscreen) while a script is paused in the debugger; breakpoints are read from and written to `DebugManager`.

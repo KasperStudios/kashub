@@ -19,15 +19,15 @@
 - Java `21+`
 
 ### Optional Integrations
-- **Curios** — `neural` accessory slot for installing Neuro-Implants (reflection-based; slot tags load only when ComputerCraft: Tweaked is installed)
-- **ComputerCraft: Tweaked** — peripheral Deep Scan, `/mnt/cc/<id>/` mounting, the Tier 2 Neuro-Implant item, and Neural Link
+- **Curios** — optional `neural` accessory slot (right-click install; the built-in Neural Slot always works without Curios)
+- **ComputerCraft: Tweaked** — peripheral Deep Scan, `/mnt/cc/<id>/` mounting, Tier 2 Neuro-Implant recipe/use (the item itself is always registered), and Neural Link
 - **KasHub Server Plugin** (`kashub-server-plugin`) — Paper/Spigot server-side control
 
 ## 🚀 Quick Start
 1. Drop the jar for your loader into `mods/` (plus required dependencies):
    - Fabric: `kashub-{VERSION}.jar`
    - NeoForge: `kashub-neoforge-{VERSION}.jar`
-2. Unlock scripting access: Creative mode, OPs and the `CASUAL` access policy grant it automatically. In Survival with the default `SURVIVAL` policy, craft a **Neuro-Implant (Tier 1)** and install it via the Curios/Trinkets `neural` slot (see [Neural Implant & Deep Scan](https://github.com/KasperStudios/Kashub/blob/main/docs/neural-implant.md)).
+2. Unlock scripting access: Creative mode, OPs and the `CASUAL` access policy grant it automatically. In Survival with the default `SURVIVAL` policy, craft a **Neuro-Implant (Tier 1)** and place it into the built-in **Neural Slot** in your inventory (or right-click to install into Curios when available; see [Neural Implant & Deep Scan](https://github.com/KasperStudios/Kashub/blob/main/docs/neural-implant.md)).
 3. Press `K` to open the editor, create a script (`Ctrl+N`), and run it with `F5`:
 
 ```javascript
