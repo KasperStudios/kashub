@@ -67,7 +67,7 @@ jobs:
             TITLE="📤 New commit to $REF_NAME"
             DESC="**$COMMIT_MSG**"$'\n\n'"**Author:** $COMMIT_AUTHOR"$'\n'"**Commit:** \`$COMMIT_HASH_SHORT\`"$'\n\n'"**Changed files:**"$'\n'"$CHANGED_FILES"
             URL="$COMMIT_URL"
-            PING=""
+            PING="<@&$ROLE_ID> <@&$ROLE_ID1>"
             COLOR=3447003
             IMAGE="$COMMIT_AVATAR_URL"
           elif [ "$EVENT_NAME" = "pull_request" ]; then
@@ -88,7 +88,7 @@ jobs:
             TITLE="🚀 Release: $RELEASE_TAG"
             DESC="**$RELEASE_NAME**"$'\n\n'"$RELEASE_BODY"
             URL="$RELEASE_URL"
-            PING=""
+            PING="<@&$ROLE_ID> <@&$ROLE_ID1>"
             COLOR=3066993
             IMAGE="https://raw.githubusercontent.com/KasperStudios/Kashub/main/src/main/resources/assets/kashub/icon.png"
           fi
